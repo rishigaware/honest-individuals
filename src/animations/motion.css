@@ -126,26 +126,6 @@
   background: var(--gradient);
 }
 
-.preloader__count {
-  position: absolute;
-  right: clamp(16px, 4vw, 48px);
-  bottom: clamp(12px, 3vw, 36px);
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: clamp(3rem, 12vw, 8rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
-.preloader__percent {
-  margin-left: 0.08em;
-  font-size: 0.4em;
-  vertical-align: top;
-  color: var(--primary-ink);
-}
-
 /* ─── Custom cursor ─────────────────────────────────────────────────────── */
 html.has-custom-cursor,
 html.has-custom-cursor * {

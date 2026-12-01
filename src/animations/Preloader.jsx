@@ -1,6 +1,6 @@
 /**
- * First-visit preloader: logo and wordmark rise in while a 0→100 counter runs, then the panel
- * lifts away like a curtain (with a scarlet layer trailing it) and hands over to the hero intro.
+ * First-visit preloader: logo and wordmark rise in while a thin bar fills, then the panel
+ * lifts away like a curtain (with an accent layer trailing it) and hands over to the hero intro.
  * Shown once per browser session; never shown to users who prefer reduced motion.
  */
 import { useRef, useState } from 'react';
@@ -32,7 +32,6 @@ function rememberSeen() {
 export default function Preloader() {
   const [active, setActive] = useState(shouldPlay);
   const rootRef = useRef(null);
-  const countRef = useRef(null);
 
   useScrollLock(active);
 
@@ -44,11 +43,6 @@ export default function Preloader() {
       }
 
       const q = gsap.utils.selector(rootRef);
-      const counter = { value: 0 };
-      const renderCount = () => {
-        countRef.current.textContent = String(Math.round(counter.value));
-      };
-      renderCount();
 
       // ~2.3s in all; the hero intro starts underneath at ~1.55s while the curtain lifts
       const tl = gsap
@@ -61,9 +55,8 @@ export default function Preloader() {
         })
         .from(q('.preloader__logo'), { scale: 0.5, autoAlpha: 0, duration: 0.8, ease: EASE.elastic })
         .from(q('.preloader__word'), { yPercent: 110, duration: 0.7, stagger: 0.1, ease: EASE.expo }, 0.1)
-        .to(counter, { value: 100, duration: 1.1, ease: 'power2.inOut', onUpdate: renderCount }, 0)
         .to(q('.preloader__bar-fill'), { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, 0)
-        .to(q('.preloader__content, .preloader__count'), { yPercent: -15, autoAlpha: 0, duration: 0.4, ease: 'power2.in' }, '+=0.05')
+        .to(q('.preloader__content'), { yPercent: -15, autoAlpha: 0, duration: 0.4, ease: 'power2.in' }, '+=0.05')
         .addLabel('lift', '-=0.2')
         .to(q('.preloader__panel'), { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, ease: EASE.curtain }, 'lift')
         .to(q('.preloader__accent'), { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.9, ease: EASE.curtain }, 'lift+=0.1')
@@ -94,10 +87,6 @@ export default function Preloader() {
           <div className="preloader__bar">
             <span className="preloader__bar-fill" />
           </div>
-        </div>
-        <div className="preloader__count">
-          <span ref={countRef} />
-          <span className="preloader__percent">%</span>
         </div>
       </div>
     </div>
