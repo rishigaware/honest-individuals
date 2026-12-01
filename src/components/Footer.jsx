@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Globe, Mail, MapPin } from 'lucide-react';
+import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
 import { BRAND_LOGO, BRAND_ALT, BRAND_UDYAM, BRAND_EMAIL, BRAND_LINKEDIN, DEVELOPER } from '../constants/branding';
 import { useFooterAnimations } from '../animations/sections/useFooterAnimations';
 
@@ -16,11 +16,47 @@ const GitHubIcon = ({ size = 16 }) => (
 );
 
 /** Who built the site (details in src/constants/branding.js) */
-const CREDIT_LINKS = [
-  { label: 'GitHub', aria: `${DEVELOPER.name} on GitHub`, href: DEVELOPER.github, icon: <GitHubIcon /> },
-  { label: 'Portfolio', aria: `${DEVELOPER.name}'s portfolio`, href: DEVELOPER.portfolio, icon: <Globe size={16} aria-hidden="true" /> },
-  { label: 'LinkedIn', aria: `${DEVELOPER.name} on LinkedIn`, href: DEVELOPER.linkedin, icon: <LinkedInIcon /> },
+const DEV_INITIALS = DEVELOPER.name
+  .split(/\s+/)
+  .map((part) => part[0])
+  .join('')
+  .slice(0, 2)
+  .toUpperCase();
+
+const DEV_ICON_LINKS = [
+  { label: 'GitHub', aria: `${DEVELOPER.name} on GitHub`, href: DEVELOPER.github, icon: <GitHubIcon size={17} /> },
+  { label: 'LinkedIn', aria: `${DEVELOPER.name} on LinkedIn`, href: DEVELOPER.linkedin, icon: <LinkedInIcon size={17} /> },
 ];
+
+const external = { target: '_blank', rel: 'noopener noreferrer' };
+
+/** Signature card: monogram, name (to the portfolio), GitHub / LinkedIn and a portfolio button */
+function DeveloperCredit() {
+  return (
+    <div className="dev-credit glow-border">
+      <a className="dev-credit__who" href={DEVELOPER.portfolio} {...external} aria-label={`Developed by ${DEVELOPER.name}, open portfolio`}>
+        <span className="dev-credit__avatar" aria-hidden="true">
+          {DEV_INITIALS}
+        </span>
+        <span className="dev-credit__text">
+          <span className="dev-credit__label">Developed by</span>
+          <span className="dev-credit__name">{DEVELOPER.name}</span>
+        </span>
+      </a>
+
+      <span className="dev-credit__links">
+        {DEV_ICON_LINKS.map((link) => (
+          <a key={link.label} className="dev-credit__icon" href={link.href} {...external} aria-label={link.aria} title={link.label}>
+            {link.icon}
+          </a>
+        ))}
+        <a className="dev-credit__cta" href={DEVELOPER.portfolio} {...external} aria-label={`${DEVELOPER.name}'s portfolio`}>
+          Portfolio <ArrowUpRight size={15} aria-hidden="true" />
+        </a>
+      </span>
+    </div>
+  );
+}
 
 const COLUMNS = [
   {
@@ -123,29 +159,7 @@ export default function Footer({ onSelectTab }) {
             <span className="mono">MSME {BRAND_UDYAM}</span>
           </span>
 
-          <span className="footer-credit">
-            <span>
-              Developed by{' '}
-              <a className="footer-credit__name" href={DEVELOPER.portfolio} target="_blank" rel="noopener noreferrer">
-                {DEVELOPER.name}
-              </a>
-            </span>
-            <span className="footer-credit__links">
-              {CREDIT_LINKS.map((link) => (
-                <a
-                  key={link.label}
-                  className="footer-credit__link"
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={link.aria}
-                >
-                  {link.icon}
-                  {link.label}
-                </a>
-              ))}
-            </span>
-          </span>
+          <DeveloperCredit />
         </div>
       </div>
     </footer>

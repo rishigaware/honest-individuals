@@ -9,6 +9,7 @@
 :root {
   --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-heading: 'Outfit', var(--font-body);
+  --font-brand: 'Unbounded', var(--font-heading); /* the HONEST INDIVIDUALS logo wordmark */
   --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius-sm: 8px;

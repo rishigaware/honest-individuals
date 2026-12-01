@@ -75,17 +75,46 @@
   object-fit: contain;
 }
 
-.brand-wordmark-title {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
+/* Logo lockup (navbar + footer): HONEST in the brand font over a tracked INDIVIDUALS in the
+   heading font and the theme gradient. Sizes are in em, so changing font-size scales it. */
+.brand-wordmark-title,
+.footer-brand {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.34em;
+  font-family: var(--font-brand);
+  font-size: 0.9375rem;
   line-height: 1;
   white-space: nowrap;
+}
+
+:is(.brand-wordmark-title, .footer-brand) .brand-text-honest {
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--text);
+}
+
+:is(.brand-wordmark-title, .footer-brand) .brand-text-individuals {
+  /* the trailing letter-space is pulled back so both lines end at the same edge */
+  margin-right: -0.195em;
+  font-family: var(--font-heading);
+  font-size: 0.66em;
+  font-weight: 600;
+  letter-spacing: 0.195em;
+  background: var(--gradient-ink);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* gradient text can't paint through letters split for an animation: solid accent meanwhile */
+.is-splitting :is(.brand-wordmark-title, .footer-brand) .brand-text-individuals,
+.is-splitting.footer-brand .brand-text-individuals {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--primary-ink);
 }
 
 .brand-text-honest,
@@ -175,8 +204,7 @@
   }
 
   .brand-wordmark-title {
-    font-size: 0.9rem;
-    gap: 4px;
+    font-size: 0.875rem;
   }
 }
 
@@ -2250,13 +2278,7 @@
   color: var(--text-3);
 }
 
-.footer-brand {
-  font-family: var(--font-heading);
-  font-size: 1.1rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  color: var(--text);
-}
+/* .footer-brand shares the logo lockup styles from the header section */
 
 .footer-tagline {
   max-width: 300px;
@@ -2329,50 +2351,154 @@
   }
 }
 
-/* ── Footer: legal line + developer credit ── */
+/* ── Footer: legal line + developer credit card ── */
 .footer-bottom__legal {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
 }
 
-.footer-credit {
+/* Signature card: monogram + name, GitHub / LinkedIn icons and a portfolio button.
+   .glow-border (motion.css) sends a thin light around its border. */
+.dev-credit {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 12px 20px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 18px;
+  background:
+    linear-gradient(120deg, var(--primary-soft) 0%, transparent 55%),
+    var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
 }
 
-.footer-credit__name {
+.dev-credit__who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-radius: 12px;
+}
+
+.dev-credit__avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-family: var(--font-brand);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--on-primary);
+  background: var(--gradient);
+  box-shadow: 0 6px 16px -6px var(--primary-glow);
+  transition: transform 0.35s var(--ease-out);
+}
+
+.dev-credit__who:hover .dev-credit__avatar {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.dev-credit__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.1;
+}
+
+.dev-credit__label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.dev-credit__name {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--text);
-  transition: color 0.2s ease;
 }
 
-.footer-credit__name:hover {
-  color: var(--primary-ink);
+.dev-credit__who:hover .dev-credit__name {
+  background: var(--gradient-ink);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
-.footer-credit__links {
+.dev-credit__links {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
-.footer-credit__link {
+.dev-credit__icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.3s var(--ease-out);
+}
+
+.dev-credit__icon:hover {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-color: var(--primary-line);
+  transform: translateY(-2px);
+}
+
+.dev-credit__cta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  height: 38px;
+  padding: 0 16px;
   border-radius: var(--radius-pill);
-  font-weight: 600;
-  color: var(--text-2);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  transition: color 0.2s ease, border-color 0.2s ease;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--on-primary);
+  background: var(--primary);
+  box-shadow: 0 8px 18px -10px var(--primary-glow);
+  transition: background-color 0.2s ease, box-shadow 0.25s ease, transform 0.3s var(--ease-out);
 }
 
-.footer-credit__link:hover {
-  color: var(--primary-ink);
-  border-color: var(--primary-line);
+.dev-credit__cta:hover {
+  background: var(--primary-hover);
+  box-shadow: 0 12px 24px -10px var(--primary-glow);
+  transform: translateY(-2px);
+}
+
+.dev-credit__cta svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.dev-credit__cta:hover svg {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 560px) {
+  .dev-credit {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* second row: the two icons, then the portfolio button filling the rest */
+  .dev-credit__links {
+    flex: 1 1 100%;
+  }
+
+  .dev-credit__cta {
+    flex: 1;
+    justify-content: center;
+  }
 }
