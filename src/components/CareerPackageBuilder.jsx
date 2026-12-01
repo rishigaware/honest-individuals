@@ -1,36 +1,55 @@
-import React, { useState } from 'react';
-import {
-  CheckSquare,
-  Square,
-  ArrowRight,
-  Sparkles,
-  Check,
-  Maximize2,
-  GraduationCap,
-  School,
-  BookOpen,
-  Briefcase
-} from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Check, CheckSquare, GraduationCap, Maximize2, School, Sparkles, Square } from 'lucide-react';
 import SpotlightCard from './SpotlightCard';
 import ImageLightbox from './ImageLightbox';
+import RollText from '../animations/RollText';
+import Odometer from '../animations/Odometer';
+import { useCareerAnimations, useServiceToggleMotion } from '../animations/sections/useCareerAnimations';
 import { CAREER_SLIDES } from '../data/presentationAssets';
+import { media } from '../data/media';
+
+const SERVICES = [
+  { id: 'counseling', name: 'Career counselling report', short: 'Counselling', price: 1500, desc: 'Personality, skills, match % and roadmap' },
+  { id: 'resume', name: 'ATS resume', short: 'ATS resume', price: 1000, desc: 'Recruiter-ready, keyword-optimised resume' },
+  { id: 'linkedin', name: 'LinkedIn optimisation', short: 'LinkedIn', price: 1000, desc: 'Headline, About and search visibility' },
+  { id: 'interview', name: 'Interview preparation', short: 'Interviews', price: 2000, desc: 'Mock rounds, HR & technical Q&A' },
+  { id: 'branding', name: 'Personal branding', short: 'Branding', price: 3000, desc: 'Bio, positioning and authority building' },
+  { id: 'portfolio', name: 'Digital portfolio', short: 'Portfolio', price: 2000, desc: 'Web or PDF portfolio of your work' },
+  { id: 'jobsearch', name: 'Job search strategy', short: 'Job search', price: 1000, desc: 'Hiring trends, target companies, plan' },
+];
+
+const PACKAGE_PRICE = 9999;
+const STANDALONE_TOTAL = SERVICES.reduce((sum, s) => sum + s.price, 0);
+const inr = (value) => `₹${value.toLocaleString('en-IN')}`;
+
+const WORKSHOPS = [
+  {
+    icon: School,
+    title: 'Schools (classes 9–12)',
+    items: ['Options after 10th', 'Options after 12th', 'Careers in AI', 'Careers in cybersecurity'],
+  },
+  {
+    icon: GraduationCap,
+    title: 'Colleges',
+    items: ['ATS resume masterclass', 'LinkedIn & personal branding', 'Interview preparation', 'Job-readiness program'],
+  },
+];
 
 export default function CareerPackageBuilder({ onOpenContact }) {
-  const allServices = [
-    { id: 'counseling', name: 'Career Counseling Report', price: 1500, desc: 'Personality Analysis, Skills Assessment, Match %, Roadmap' },
-    { id: 'resume', name: 'ATS Resume Building', price: 1000, desc: 'ATS-friendly resume, recruiter keyword optimization' },
-    { id: 'linkedin', name: 'LinkedIn Profile Optimization', price: 1000, desc: 'Headline, About section, recruiter search visibility' },
-    { id: 'interview', name: 'Interview Preparation & Guidance', price: 2000, desc: 'HR & Technical Q&A, mock practice, salary negotiation' },
-    { id: 'branding', name: 'Personal Branding & Strategy', price: 3000, desc: 'Professional bio, LinkedIn branding strategy, authority building' },
-    { id: 'portfolio', name: 'Digital Portfolio Creation', price: 2000, desc: 'Personal web/PDF portfolio showcasing projects' },
-    { id: 'jobsearch', name: 'Job Search Strategy Report', price: 1000, desc: 'Industry hiring trends, company research, application roadmap' },
-  ];
-
-  // Default selected: all services for the bundle
-  const [selectedIds, setSelectedIds] = useState(['counseling', 'resume', 'linkedin', 'interview', 'branding', 'portfolio', 'jobsearch']);
-  const [animatingKey, setAnimatingKey] = useState(0);
+  // Everything selected to start with: the full bundle
+  const [selectedIds, setSelectedIds] = useState(SERVICES.map((s) => s.id));
+  const [lastToggle, setLastToggle] = useState({ id: null, count: 0 });
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const sectionRef = useRef(null);
+
+  // Scroll reveals, plus feedback when a service is picked (row spring, checkmark, Flip summary)
+  useCareerAnimations(sectionRef);
+  const captureSummary = useServiceToggleMotion(sectionRef, {
+    toggleKey: lastToggle.count,
+    toggledId: lastToggle.id,
+    selectedIds,
+  });
 
   const openSlide = (idx = 0) => {
     setLightboxIndex(idx);
@@ -38,376 +57,178 @@ export default function CareerPackageBuilder({ onOpenContact }) {
   };
 
   const toggleService = (id) => {
-    setAnimatingKey((prev) => prev + 1);
-    if (selectedIds.includes(id)) {
-      if (selectedIds.length > 1) {
-        setSelectedIds(selectedIds.filter((item) => item !== id));
-      }
-    } else {
-      setSelectedIds([...selectedIds, id]);
-    }
+    if (selectedIds.includes(id) && selectedIds.length === 1) return; // keep at least one
+    captureSummary();
+    setLastToggle((prev) => ({ id, count: prev.count + 1 }));
+    setSelectedIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   };
 
-  const rawTotal = selectedIds.reduce((sum, id) => {
-    const s = allServices.find((item) => item.id === id);
-    return sum + (s ? s.price : 0);
-  }, 0);
+  const rawTotal = selectedIds.reduce((sum, id) => sum + (SERVICES.find((s) => s.id === id)?.price || 0), 0);
 
-  // Apply special bundle discount if 4 or more items selected
+  // 4 or more services: 15% off (all 7: the package price)
   const isBundle = selectedIds.length >= 4;
-  const finalPrice = isBundle ? (selectedIds.length === 7 ? 9999 : Math.round(rawTotal * 0.85)) : rawTotal;
+  const finalPrice = isBundle ? (selectedIds.length === SERVICES.length ? PACKAGE_PRICE : Math.round(rawTotal * 0.85)) : rawTotal;
   const savings = rawTotal - finalPrice;
 
   return (
-    <section id="career-hub" className="section-padding" style={{ position: 'relative', background: '#0d1017', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+    <section ref={sectionRef} id="career-hub" className="section-padding section-alt career">
       <div className="container">
-        
-        {/* Section Header */}
-        <div style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto clamp(20px, 3.5vw, 36px) auto' }}>
-          <span className="badge badge-rose wf-float-pill" style={{ marginBottom: '10px' }}>
-            <Sparkles size={12} /> Career Counseling & Growth Hub
+        <div className="section-head career-header">
+          <span className="badge">
+            <Sparkles size={14} aria-hidden="true" /> Careers
           </span>
-          <h2 style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.85rem)', fontWeight: 800, marginBottom: '8px', color: '#ffffff' }}>
-            Transforming Careers with <span style={{ color: '#eb1623', textShadow: '0 0 25px rgba(235, 22, 35, 0.4)' }}>ATS Precision & Mentorship</span>
-          </h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6 }}>
-            Empowering students, fresh graduates, and working professionals to stand out in AI-screened recruitment workflows and secure high-value offers.
-          </p>
+          <h2>Career services that open doors</h2>
+          <p className="career-intro">For students, graduates and professionals who want to stand out to recruiters.</p>
         </div>
 
-        {/* Featured Premium Package Hero Banner with Real Slide 1 Preview */}
-        <div
-          className="glass-panel panel-padding card-slide-animate"
-          style={{
-            marginBottom: '36px',
-            background: 'linear-gradient(135deg, rgba(235, 22, 35, 0.14) 0%, #141822 50%, #0d1017 100%)',
-            border: '1px solid rgba(235, 22, 35, 0.35)',
-            boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.8), 0 0 25px rgba(235, 22, 35, 0.15)',
-            position: 'relative',
-            overflow: 'hidden',
-            borderRadius: '16px',
-          }}
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '28px', alignItems: 'center' }}>
-            <div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                <span className="badge badge-rose">
-                  <Sparkles size={13} /> Most Popular Bundle
-                </span>
-                <span style={{ fontSize: '0.8rem', color: '#ff4d5a', fontWeight: 700 }}>
-                  SAVE ₹1,501 IMMEDIATELY
-                </span>
-              </div>
-              <h3 style={{ fontSize: 'clamp(1.2rem, 2.2vw, 1.55rem)', fontWeight: 800, marginBottom: '8px', color: '#ffffff' }}>
-                Premium Career Success Package
-              </h3>
-              <p style={{ color: '#cbd5e1', fontSize: '0.88rem', marginBottom: '16px', lineHeight: 1.55 }}>
-                The complete 360° career upgrade bundle from our official business profile. Guaranteed to optimize your resume for ATS systems, revamp your LinkedIn presence, prepare you for high-stakes interviews, and map your long-term career trajectory.
-              </p>
+        {/* Premium bundle (rotating border light) */}
+        <div className="card career-premium glow-border">
+          <div className="career-premium__copy">
+            <div className="career-premium__tags">
+              <span className="chip chip-accent">Most popular</span>
+              <span className="career-premium__save career-count">Save {inr(STANDALONE_TOTAL - PACKAGE_PRICE)}</span>
+            </div>
+            <h3>Premium career package</h3>
+            <p>All seven services in one bundle, from your first counselling session to your job offer.</p>
+            <ul className="career-premium__perks">
+              {SERVICES.map((s) => (
+                <li key={s.id} className="career-premium__perk">
+                  <Check size={14} aria-hidden="true" /> {s.short}
+                </li>
+              ))}
+            </ul>
+            <div className="career-premium__actions">
+              <button type="button" className="btn-primary" data-magnetic onClick={() => onOpenContact(`Premium career package (${inr(PACKAGE_PRICE)})`)}>
+                <RollText>Get the package</RollText> <ArrowRight size={18} />
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => openSlide(0)}>
+                <Maximize2 size={16} /> View deck
+              </button>
+            </div>
+          </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '8px', marginBottom: '20px' }}>
-                {[
-                  'Career Counseling Report (₹1,500)',
-                  'ATS Resume Building (₹1,000)',
-                  'LinkedIn Profile Optimization (₹1,000)',
-                  'Interview Prep & Guidance (₹2,000)',
-                  'Personal Branding (₹3,000)',
-                  'Digital Portfolio Setup (₹2,000)',
-                  'Job Search Strategy (₹1,000)',
-                ].map((item, idx) => (
-                  <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: '#e2e8f0', fontWeight: 600 }}>
-                    <Check size={14} color="#eb1623" style={{ flexShrink: 0 }} /> <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                <button
-                  onClick={() => onOpenContact('Premium Career Success Package (₹9,999)')}
-                  className="btn-primary"
-                  style={{
-                    padding: '11px 22px',
-                    fontSize: '0.88rem',
-                  }}
-                >
-                  Claim Premium Package (₹9,999) <ArrowRight size={15} />
-                </button>
-
-                <button
-                  onClick={() => openSlide(0)}
-                  style={{
-                    padding: '10px 16px',
-                    borderRadius: '8px',
-                    background: '#161b26',
-                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                    color: '#ffffff',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  <Maximize2 size={14} /> View Official Deck
-                </button>
-              </div>
+          <div className="career-premium__side">
+            <div className="card career-premium__price">
+              <span className="career-premium__was">
+                Separately <s className="career-count">{inr(STANDALONE_TOTAL)}</s>
+              </span>
+              <span className="career-premium__now career-count">{inr(PACKAGE_PRICE)}</span>
+              <span className="career-premium__note">All 7 services</span>
             </div>
 
-            {/* Price Box with Slide 1 Preview */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <SpotlightCard
-                style={{
-                  background: '#141822',
-                  padding: '20px',
-                  borderRadius: '14px',
-                  border: '1px solid rgba(235, 22, 35, 0.35)',
-                  textAlign: 'center',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6), 0 0 20px rgba(235, 22, 35, 0.15)',
-                }}
-              >
-                <div style={{ fontSize: '0.74rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  Standalone Total: <span style={{ textDecoration: 'line-through', color: '#ef4444' }}>₹11,500</span>
-                </div>
-                <div style={{ fontSize: 'clamp(2rem, 3.8vw, 2.6rem)', fontWeight: 900, color: '#ff2a38', margin: '4px 0 2px 0', fontFamily: 'var(--font-heading)', textShadow: '0 0 20px rgba(235, 22, 35, 0.4)' }}>
-                  ₹9,999
-                </div>
-                <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginBottom: '10px' }}>
-                  Complete 7-in-1 Mentorship Package
-                </div>
-                <div style={{ padding: '7px 10px', borderRadius: '8px', background: 'rgba(235, 22, 35, 0.12)', color: '#ff4d5a', fontSize: '0.76rem', fontWeight: 700, border: '1px solid rgba(235, 22, 35, 0.25)' }}>
-                  Mission: Guiding Careers. Building Futures.
-                </div>
-              </SpotlightCard>
-
-              {/* Slide Thumbnail */}
-              <div
-                onClick={() => openSlide(0)}
-                style={{
-                  borderRadius: '10px',
-                  overflow: 'hidden',
-                  cursor: 'pointer',
-                  border: '1px solid #cbd5e1',
-                  background: '#070a12',
-                  position: 'relative',
-                  aspectRatio: '16 / 9',
-                }}
-              >
-                <img
-                  src="/assets/career/student_slide_01.png"
-                  alt="Career Counseling Deck Slide"
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'rgba(0,0,0,0.3)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#ffffff',
-                    fontSize: '0.78rem',
-                    fontWeight: 700,
-                    opacity: 0,
-                    transition: 'opacity 0.2s ease',
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-                  onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
-                >
-                  <Maximize2 size={16} /> Click to Inspect Slide
-                </div>
+            <div className="career-premium__slide" data-cursor="view" onClick={() => openSlide(0)}>
+              <img src={media(CAREER_SLIDES[0].src)} alt="Career services deck, cover slide" width="800" height="450" loading="lazy" decoding="async" />
+              <div className="media-hint" aria-hidden="true">
+                <Maximize2 size={18} /> View deck
               </div>
             </div>
           </div>
         </div>
 
-        {/* =========================================================================
-            CUSTOM PACKAGE CALCULATOR: SELECT EXACT SERVICES NEEDED
-           ========================================================================= */}
-        <div style={{ marginBottom: '40px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '4px' }}>
-              Custom Package Builder (Pick & Choose Your Services)
-            </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>
-              Select 4 or more services to automatically apply bundle savings of up to 15%.
-            </p>
+        {/* Build your own package */}
+        <div className="career-builder">
+          <div className="career-builder__head">
+            <h3>Build your own package</h3>
+            <p>Pick any services. Choose 4 or more and save 15%.</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '24px', alignItems: 'start' }}>
-            
-            {/* Checklist of Services */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {allServices.map((service) => {
+          <div className="career-builder__grid">
+            <div className="career-services" role="group" aria-label="Career services">
+              {SERVICES.map((service) => {
                 const isSelected = selectedIds.includes(service.id);
                 return (
-                  <div
+                  <button
                     key={service.id}
+                    type="button"
+                    className="career-service"
+                    data-service-id={service.id}
+                    aria-pressed={isSelected}
                     onClick={() => toggleService(service.id)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 16px',
-                      borderRadius: '12px',
-                      border: isSelected ? '1.5px solid #eb1623' : '1px solid rgba(255, 255, 255, 0.08)',
-                      background: isSelected ? 'rgba(235, 22, 35, 0.14)' : '#131720',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      boxShadow: isSelected ? '0 0 18px rgba(235, 22, 35, 0.2)' : 'none',
-                    }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
-                      <div style={{ color: isSelected ? '#ff2a38' : '#94a3b8', flexShrink: 0 }}>
-                        {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
-                      </div>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#ffffff' }}>
-                          {service.name}
-                        </div>
-                        <div style={{ fontSize: '0.76rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {service.desc}
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ fontSize: '0.9rem', fontWeight: 800, color: isSelected ? '#ff2a38' : '#cbd5e1', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
-                      ₹{service.price.toLocaleString()}
-                    </div>
-                  </div>
+                    <span className="career-service__check" aria-hidden="true">
+                      {isSelected ? <CheckSquare size={20} /> : <Square size={20} />}
+                    </span>
+                    <span className="career-service__text">
+                      <span className="career-service__name">{service.name}</span>
+                      <span className="career-service__desc">{service.desc}</span>
+                    </span>
+                    <span className="career-service__price">{inr(service.price)}</span>
+                  </button>
                 );
               })}
             </div>
 
-            {/* Live Calculation Summary */}
-            <SpotlightCard
-              style={{
-                background: '#141822',
-                borderRadius: '14px',
-                padding: '24px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.6)',
-              }}
-            >
-              <div>
-                <h4 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '16px' }}>
-                  Custom Bundle Summary
-                </h4>
+            {/* Live summary (rows that appear/disappear animate with Flip) */}
+            <SpotlightCard className="career-summary">
+              <h4>Your package</h4>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', color: '#94a3b8' }}>
-                    <span>Selected Services ({selectedIds.length})</span>
-                    <span style={{ fontWeight: 600, color: '#ffffff' }}>₹{rawTotal.toLocaleString()}</span>
-                  </div>
-                  {isBundle && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.86rem', color: '#ff2a38', fontWeight: 600 }}>
-                      <span>Bundle Discount</span>
-                      <span>-₹{savings.toLocaleString()}</span>
-                    </div>
-                  )}
+              <div className="career-summary__rows">
+                <div className="career-flip career-summary__row">
+                  <span>Services ({selectedIds.length})</span>
+                  <span>{inr(rawTotal)}</span>
                 </div>
+                <div className="career-flip career-summary__row career-summary__row--discount" style={isBundle ? undefined : { display: 'none' }}>
+                  <span>Bundle discount</span>
+                  <span>-{inr(savings)}</span>
+                </div>
+              </div>
 
-                <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '10px', marginBottom: '16px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.94rem', fontWeight: 700, color: '#ffffff' }}>Total Price:</span>
-                    <span key={animatingKey} className="number-pop" style={{ fontSize: 'clamp(1.3rem, 2.5vw, 1.6rem)', fontWeight: 900, color: '#ff2a38', fontFamily: 'var(--font-heading)', textShadow: '0 0 15px rgba(235, 22, 35, 0.4)' }}>
-                      ₹{finalPrice.toLocaleString()}
-                    </span>
-                  </div>
-                  {savings > 0 && (
-                    <div style={{ fontSize: '0.76rem', color: '#ff4d5a', marginTop: '4px', textAlign: 'right', fontWeight: 600 }}>
-                      You save ₹{savings.toLocaleString()} on this custom bundle!
-                    </div>
-                  )}
+              <div className="career-flip career-summary__total">
+                <div className="career-summary__total-row">
+                  <span>Total</span>
+                  <Odometer value={finalPrice} prefix="₹" className="career-total" />
+                </div>
+                <div className="career-flip career-summary__saving" style={savings > 0 ? undefined : { display: 'none' }}>
+                  You save {inr(savings)}
                 </div>
               </div>
 
               <button
-                onClick={() => onOpenContact(`Custom Career Package (${selectedIds.length} services - ₹${finalPrice})`)}
-                className="btn-primary"
-                style={{
-                  width: '100%',
-                  justifyContent: 'center',
-                  padding: '12px',
-                  fontSize: '0.92rem',
-                }}
+                type="button"
+                className="btn-primary btn-block"
+                onClick={() => onOpenContact(`Custom career package (${selectedIds.length} services, ${inr(finalPrice)})`)}
               >
-                Enroll in Custom Bundle <ArrowRight size={16} />
+                <RollText>Book this package</RollText> <ArrowRight size={18} />
               </button>
             </SpotlightCard>
-
           </div>
         </div>
 
-        {/* =========================================================================
-            INSTITUTIONAL WORKSHOPS (FROM BUSINESS PROFILE PDF)
-           ========================================================================= */}
-        <div
-          style={{
-            background: '#11141b',
-            borderRadius: '16px',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            padding: 'clamp(20px, 4vw, 32px)',
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <span className="badge badge-rose" style={{ marginBottom: '8px' }}>
-              <School size={13} /> Institutional Programs
+        {/* Workshops for institutions */}
+        <div className="card career-workshops">
+          <div className="career-workshops__head">
+            <span className="badge badge-slate">
+              <School size={14} aria-hidden="true" /> For institutions
             </span>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff' }}>
-              Workshops & Seminars for Schools and Colleges
-            </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.84rem' }}>
-              Structured curriculum delivered by certified trainers to prepare students for the modern hiring landscape.
-            </p>
+            <h3>Workshops for schools & colleges</h3>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
-            {/* School Workshops */}
-            <div style={{ background: '#161b24', borderRadius: '12px', padding: '20px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                <div style={{ padding: '8px', borderRadius: '8px', background: 'rgba(235, 22, 35, 0.12)', color: '#eb1623' }}>
-                  <School size={20} />
+          <div className="career-workshops__grid">
+            {WORKSHOPS.map((workshop) => {
+              const Icon = workshop.icon;
+              return (
+                <div key={workshop.title} className="career-workshop">
+                  <div className="career-workshop__title">
+                    <span className="icon-tile">
+                      <Icon size={20} aria-hidden="true" />
+                    </span>
+                    <h4>{workshop.title}</h4>
+                  </div>
+                  <ul className="check-list career-workshop__list">
+                    {workshop.items.map((item) => (
+                      <li key={item}>
+                        <Check size={16} aria-hidden="true" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <h4 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
-                  School Workshops (Classes 9-12)
-                </h4>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                <div>• Career Options After 10th (Streams & Prospects)</div>
-                <div>• Career Options After 12th (Entrance & Paths)</div>
-                <div>• Future Careers in Artificial Intelligence</div>
-                <div>• Cybersecurity Career Opportunities & Ethics</div>
-              </div>
-            </div>
-
-            {/* College Workshops */}
-            <div style={{ background: '#161b24', borderRadius: '12px', padding: '20px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
-                <div style={{ padding: '8px', borderRadius: '8px', background: 'rgba(235, 22, 35, 0.12)', color: '#eb1623' }}>
-                  <GraduationCap size={20} />
-                </div>
-                <h4 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
-                  College Placement Masterclasses
-                </h4>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                <div>• Resume Building Masterclass (ATS Optimization)</div>
-                <div>• LinkedIn Optimization & Personal Branding</div>
-                <div>• Technical & HR Interview Preparation</div>
-                <div>• Complete Job Readiness Program for Graduates</div>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
-
       </div>
 
-      {/* Lightbox Modal */}
       <ImageLightbox
         isOpen={lightboxOpen}
         images={CAREER_SLIDES}

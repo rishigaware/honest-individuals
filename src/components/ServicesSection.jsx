@@ -1,31 +1,162 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  Layout,
-  ShieldAlert,
-  GraduationCap,
-  Check,
   ArrowRight,
-  Laptop,
-  Smartphone,
-  Search,
-  Lock,
-  UserCheck,
   Briefcase,
-  Maximize2,
-  Database,
   Building,
-  Truck,
-  HardHat,
-  Dumbbell,
-  CalendarDays,
-  FileCheck2
+  Check,
+  Database,
+  FileCheck2,
+  GraduationCap,
+  Laptop,
+  Lock,
+  Maximize2,
+  Search,
+  ShieldAlert,
+  Smartphone,
+  UserCheck,
 } from 'lucide-react';
 import SpotlightCard from './SpotlightCard';
 import ImageLightbox from './ImageLightbox';
+import RollText from '../animations/RollText';
+import { useSlidingIndicator } from '../animations/useSlidingIndicator';
+import { useServicesAnimations } from '../animations/sections/useServicesAnimations';
 import { WEB_DEV_SLIDES, CYBER_SLIDES, CAREER_SLIDES } from '../data/presentationAssets';
+import { media } from '../data/media';
+
+const getTab = (tabs, id) => tabs.querySelector(`[data-tab-id="${id}"]`);
+
+const PILLARS = {
+  web: {
+    tab: 'Web & Apps',
+    icon: Laptop,
+    title: 'Websites and business software',
+    desc: 'Responsive websites, ERP and CRM suites, and custom portals built to grow with your business.',
+    cover: '/assets/web-dev/slide_01.png',
+    slides: WEB_DEV_SLIDES,
+    enquiry: 'Web & app development',
+    services: [
+      {
+        icon: Laptop,
+        title: 'Business websites',
+        desc: 'Fast, responsive, SEO-ready sites that turn visitors into leads.',
+        features: ['Lead-capture pages', 'Under 2-second loads', 'Ongoing maintenance'],
+        slide: 0,
+      },
+      {
+        icon: Database,
+        title: 'ERP, CRM & HRMS',
+        desc: 'One platform for sales, inventory, people and payroll.',
+        features: ['Sales pipelines', 'Inventory & orders', 'Attendance & payroll'],
+        slide: 5,
+      },
+      {
+        icon: FileCheck2,
+        title: 'Invoicing & portals',
+        desc: 'Automated billing, dashboards and self-service customer portals.',
+        features: ['PDF invoicing', 'Stock alerts', 'Role-based dashboards'],
+        slide: 6,
+      },
+      {
+        icon: Building,
+        title: 'Industry platforms',
+        desc: 'Workflow software for manufacturing, logistics, construction and more.',
+        features: ['Fleet tracking', 'Factory automation', 'Booking portals'],
+        slide: 8,
+      },
+    ],
+  },
+  cyber: {
+    tab: 'Cybersecurity',
+    icon: Lock,
+    title: 'Security testing mapped to OWASP',
+    desc: 'Manual penetration testing of web apps, APIs and Android apps — with clear, prioritised fixes.',
+    cover: '/assets/cyber/1.png',
+    slides: CYBER_SLIDES,
+    enquiry: 'Security testing',
+    services: [
+      {
+        icon: Lock,
+        title: 'Web application testing',
+        desc: 'Authentication, business logic and the OWASP Top 10, tested by hand.',
+        features: ['Auth bypass checks', 'Logic flaw testing', 'Injection testing'],
+        slide: 2,
+      },
+      {
+        icon: ShieldAlert,
+        title: 'API security',
+        desc: 'REST and GraphQL testing for broken access control and token flaws.',
+        features: ['BOLA / IDOR checks', 'JWT & session review', 'Proof-of-concept guides'],
+        slide: 2,
+      },
+      {
+        icon: Smartphone,
+        title: 'Android app review',
+        desc: 'Reverse engineering, runtime analysis and insecure-storage checks.',
+        features: ['APK decompilation', 'Runtime analysis', 'Hardcoded secrets'],
+        slide: 2,
+      },
+      {
+        icon: ShieldAlert,
+        title: 'Certified testers',
+        desc: 'OSCP and CEH-certified testers with audit-ready reports.',
+        features: ['OSCP & CEH methods', 'Audit-ready reports', 'Fix consultations'],
+        slide: 3,
+      },
+    ],
+  },
+  career: {
+    tab: 'Careers',
+    icon: GraduationCap,
+    title: 'Career guidance that gets results',
+    desc: 'Counselling, ATS-ready resumes, LinkedIn optimisation and interview preparation.',
+    cover: '/assets/career/student_slide_01.png',
+    slides: CAREER_SLIDES,
+    enquiry: 'Career services',
+    services: [
+      {
+        icon: GraduationCap,
+        title: 'Career counselling report',
+        price: '₹1,500',
+        desc: 'Personality, interests and skills turned into a clear roadmap.',
+        features: ['Personality analysis', 'Career match %', 'Education roadmap'],
+      },
+      {
+        icon: Search,
+        title: 'ATS resume',
+        price: '₹1,000',
+        desc: 'A recruiter-ready resume built to pass automated screening.',
+        features: ['Keyword optimisation', 'Recruiter-friendly format', 'Measurable impact'],
+      },
+      {
+        icon: UserCheck,
+        title: 'LinkedIn optimisation',
+        price: '₹1,000 - ₹3,000',
+        desc: 'A profile recruiters find: headline, story and visibility.',
+        features: ['Headline & bio', 'Recruiter search strategy', 'Social proof'],
+      },
+      {
+        icon: Briefcase,
+        title: 'Interview preparation',
+        price: '₹2,000',
+        desc: 'Mock interviews and coaching for technical and HR rounds.',
+        features: ['Mock interviews', 'Question bank', 'Salary negotiation'],
+      },
+    ],
+  },
+};
 
 export default function ServicesSection({ onOpenContact }) {
+  // activeTab drives the tab bar right away; shownTab is the content on screen, which swaps
+  // once the previous tab's content has animated out
   const [activeTab, setActiveTab] = useState('web');
+  const [shownTab, setShownTab] = useState('web');
+  const sectionRef = useRef(null);
+  const tabsRef = useRef(null);
+  const tabPillRef = useRef(null);
+
+  useSlidingIndicator(tabsRef, tabPillRef, activeTab, getTab);
+  useServicesAnimations(sectionRef, { activeTab, shownTab, setShownTab });
+
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lightboxImages, setLightboxImages] = useState([]);
@@ -36,510 +167,109 @@ export default function ServicesSection({ onOpenContact }) {
     setLightboxOpen(true);
   };
 
-  const webSolutions = [
-    {
-      title: 'Business & Corporate Websites',
-      slideIndex: 0,
-      slideSrc: '/assets/web-dev/slide_01.png',
-      desc: '100% responsive, SEO-friendly websites that build trust, strengthen brands, and drive leads.',
-      features: ['Lead Capture Architecture', 'High-Converting Landing Pages', 'Sub-2s Page Load Speeds', 'Continuous Maintenance'],
-      icon: <Laptop size={22} color="#ef4444" />,
-    },
-    {
-      title: 'Enterprise Business Applications (CRM, ERP, HRMS)',
-      slideIndex: 5,
-      slideSrc: '/assets/web-dev/slide_06.png',
-      desc: 'Centralized platforms with real-time analytics, automated pipelines, payroll, and inventory control.',
-      features: ['CRM Pipelines & Lead Management', 'ERP Inventory & Orders', 'HRMS Attendance & Payroll', 'Centralized Real-time Insights'],
-      icon: <Database size={22} color="#ef4444" />,
-    },
-    {
-      title: 'Operations: Invoicing, Dashboards & Portals',
-      slideIndex: 6,
-      slideSrc: '/assets/web-dev/slide_07.png',
-      desc: 'Automated billing, stock tracking, executive admin controls, and self-service customer portals.',
-      features: ['Automated PDF Invoicing', 'Stock Level Alerts', 'Custom Role-Based Dashboards', 'Client Self-Service Gateways'],
-      icon: <FileCheck2 size={22} color="#ef4444" />,
-    },
-    {
-      title: 'Industry Digital Platforms (Manufacturing, Logistics, Healthcare)',
-      slideIndex: 8,
-      slideSrc: '/assets/web-dev/slide_09.png',
-      desc: 'Tailored workflow software for Manufacturing, Logistics & Fleet, Construction, Events, and Gyms.',
-      features: ['Fleet & Shipment Tracking', 'Factory Automation Systems', 'Contractor Site Progress', 'Member Booking Portals'],
-      icon: <Building size={22} color="#ef4444" />,
-    },
-  ];
-
-  const cyberSolutions = [
-    {
-      title: 'Web Application Penetration Testing',
-      slideIndex: 2,
-      slideSrc: '/assets/cyber/3.png',
-      desc: 'Offensive ethical hacking to break deep business logic flows, bypass authentication, and audit OWASP Top 10.',
-      features: ['Authentication Bypass Verification', 'Business Logic Flaw Probing', 'Input Validation & Injection', 'Executive Proof Reports'],
-      icon: <Lock size={22} color="#7c3aed" />,
-    },
-    {
-      title: 'API Infiltration & Token Validation',
-      slideIndex: 2,
-      slideSrc: '/assets/cyber/3.png',
-      desc: 'Probing REST/GraphQL endpoints to expose unauthorized data access (BOLA/IDOR) and parameter tampering.',
-      features: ['BOLA & BFLA Exploitation', 'JWT & Session Token Integrity', 'Mass Assignment Vulnerabilities', 'Step-by-Step PoC Guides'],
-      icon: <ShieldAlert size={22} color="#7c3aed" />,
-    },
-    {
-      title: 'Android Mobile Application Anatomy',
-      slideIndex: 2,
-      slideSrc: '/assets/cyber/3.png',
-      desc: 'Deep reverse engineering, APK decompilation with JADX, runtime memory analysis, and insecure storage checks.',
-      features: ['APK Reverse Engineering', 'Runtime Memory Analysis', 'Insecure SQLite & Cache Checks', 'Hardcoded Secret Extraction'],
-      icon: <Smartphone size={22} color="#7c3aed" />,
-    },
-    {
-      title: 'Elite Credentials & Strategic Payoff',
-      slideIndex: 3,
-      slideSrc: '/assets/cyber/4.png',
-      desc: 'Engineered by dedicated team holding OSCP, CEH, and OWASP Expert credentials. Clear vendor security assessments instantly.',
-      features: ['OSCP & CEH Methodologies', 'Audit-Ready Enterprise Documentation', 'Accelerated Deal Clearance', 'Remediation Consultations'],
-      icon: <ShieldAlert size={22} color="#7c3aed" />,
-    },
-  ];
-
-  const careerSolutions = [
-    {
-      title: 'Career Counseling Report',
-      price: '₹1,500',
-      slideIndex: 1,
-      slideSrc: '/assets/career/student_slide_02.png',
-      desc: 'Comprehensive diagnostic: Personality Analysis, Career Interests, Skills Assessment, and Educational Roadmap.',
-      features: ['Personality Analysis', 'Career Match %', 'Strengths & Weaknesses', 'Education Roadmap'],
-      icon: <GraduationCap size={22} color="#059669" />,
-    },
-    {
-      title: 'ATS Resume Building',
-      price: '₹1,000',
-      slideIndex: 1,
-      slideSrc: '/assets/career/student_slide_02.png',
-      desc: 'Professionally crafted, ATS-friendly resume formatted to breeze through automated screening systems.',
-      features: ['Keyword Density Optimization', 'Recruiter-Friendly Format', 'Action-Oriented Impact Metrics', '90%+ Match Rate'],
-      icon: <Search size={22} color="#059669" />,
-    },
-    {
-      title: 'LinkedIn Optimization & Personal Branding',
-      price: '₹1,000 - ₹3,000',
-      slideIndex: 1,
-      slideSrc: '/assets/career/student_slide_02.png',
-      desc: 'SEO headline crafting, rich About storytelling, authority building, and recruiter visibility enhancement.',
-      features: ['Headline & Bio Crafting', 'Recruiter Search Strategy', 'Authority Building', 'Social Proof Setup'],
-      icon: <UserCheck size={22} color="#059669" />,
-    },
-    {
-      title: 'Interview Preparation & Strategy',
-      price: '₹2,000',
-      slideIndex: 1,
-      slideSrc: '/assets/career/student_slide_02.png',
-      desc: '1-on-1 mock interviews, technical & HR questions, confidence coaching, and salary negotiation tactics.',
-      features: ['Mock Interview Sessions', 'Technical & HR Question Bank', 'Communication Coaching', 'Salary Negotiation Tips'],
-      icon: <Briefcase size={22} color="#059669" />,
-    },
-  ];
+  const pillar = PILLARS[shownTab];
 
   return (
-    <section id="services" className="section-padding" style={{ position: 'relative', background: '#090b0e', borderTop: '1px solid rgba(255, 255, 255, 0.08)', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+    <section ref={sectionRef} id="services" className="section-padding services">
       <div className="container">
-        
-        {/* Section Header */}
-        <div style={{ textAlign: 'center', maxWidth: '780px', margin: '0 auto clamp(28px, 5vw, 45px) auto' }}>
-          <span className="badge badge-rose wf-float-pill" style={{ marginBottom: '12px' }}>
-            Multi-Domain Capabilities
-          </span>
-          <h2 style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.85rem)', fontWeight: 800, marginBottom: '8px', color: '#ffffff' }}>
-            Comprehensive Solutions Engineered with <span style={{ color: '#eb1623', textShadow: '0 0 25px rgba(235, 22, 35, 0.4)' }}>Verifiable Quality</span>
-          </h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6 }}>
-            Every solution is backed by real engineering blueprints, battle-tested security frameworks, and structured career development roadmaps.
-          </p>
+        <div className="section-head services-header">
+          <span className="badge">Services</span>
+          <h2>What we do</h2>
+          <p className="services-intro">Software, security and career services from one accountable team.</p>
 
-          {/* Service Pillar Tabs */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginTop: '24px', flexWrap: 'wrap' }}>
-            {[
-              { id: 'web', label: 'Web & App Engineering', count: '15 Slides', icon: <Laptop size={14} />, color: '#eb1623' },
-              { id: 'cyber', label: 'Offensive Cybersecurity', count: '6 Slides', icon: <Lock size={14} />, color: '#ff2a38' },
-              { id: 'career', label: 'Career Counseling & ATS', count: '6 Slides', icon: <GraduationCap size={14} />, color: '#eb1623' },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
+          {/* Pillar tabs (a pill slides behind the active one) */}
+          <div ref={tabsRef} className="tabs services-tabs" role="group" aria-label="Service areas">
+            <span ref={tabPillRef} className="services-tab-pill" aria-hidden="true" />
+            {Object.entries(PILLARS).map(([id, item]) => {
+              const Icon = item.icon;
               return (
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 18px',
-                    borderRadius: '9999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    color: isActive ? '#ffffff' : '#94a3b8',
-                    background: isActive ? 'linear-gradient(135deg, #eb1623 0%, #b80d17 100%)' : 'rgba(20, 24, 34, 0.85)',
-                    border: isActive ? '1px solid #eb1623' : '1px solid rgba(255, 255, 255, 0.1)',
-                    boxShadow: isActive ? '0 4px 18px rgba(235, 22, 35, 0.45)' : 'none',
-                    transform: isActive ? 'scale(1.03)' : 'scale(1)',
-                    transition: 'all 0.25s ease',
-                  }}
+                  key={id}
+                  type="button"
+                  data-tab-id={id}
+                  className="tab services-tab"
+                  aria-pressed={activeTab === id}
+                  onClick={() => setActiveTab(id)}
                 >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      background: isActive ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                      color: isActive ? '#ffffff' : '#94a3b8',
-                    }}
-                  >
-                    {tab.count}
-                  </span>
+                  <Icon size={16} aria-hidden="true" />
+                  {item.tab}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* =========================================================================
-            FEATURED SLIDE BANNER FOR SELECTED SERVICE PILLAR
-           ========================================================================= */}
-        <div
-          style={{
-            background: '#070a12',
-            borderRadius: '16px',
-            border: '1px solid rgba(239, 68, 68, 0.25)',
-            padding: 'clamp(16px, 3vw, 28px)',
-            marginBottom: '32px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-            gap: '24px',
-            alignItems: 'center',
-            color: '#ffffff',
-          }}
-        >
-          <div>
-            <span
-              style={{
-                background: 'rgba(239, 68, 68, 0.15)',
-                color: '#ef4444',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                padding: '3px 10px',
-                borderRadius: '6px',
-                textTransform: 'uppercase',
-                display: 'inline-block',
-                marginBottom: '10px',
-              }}
-            >
-              {activeTab === 'web' && 'Web Architecture Deck • Slide Preview'}
-              {activeTab === 'cyber' && 'Security Deck • Offensive Vectors'}
-              {activeTab === 'career' && 'Career Deck • 7 Core Offerings'}
-            </span>
-
-            <h3 style={{ fontSize: 'clamp(1.15rem, 2vw, 1.45rem)', fontWeight: 800, color: '#ffffff', marginBottom: '8px' }}>
-              {activeTab === 'web' && 'Smart, Scalable, Secure Digital Platforms'}
-              {activeTab === 'cyber' && 'Offensive Threat Discovery Mapped to OWASP'}
-              {activeTab === 'career' && 'Empowering Careers with Scientifically Backed Roadmaps'}
-            </h3>
-
-            <p style={{ color: '#94a3b8', fontSize: '0.86rem', lineHeight: 1.6, marginBottom: '16px' }}>
-              {activeTab === 'web' && 'From custom responsive business websites to full-scale ERP and CRM automation suites, we design solutions that streamline operations and maximize client conversion.'}
-              {activeTab === 'cyber' && 'Manual penetration testing across web applications, REST APIs, and decompiled Android APKs to intercept vulnerabilities before threat actors exploit them.'}
-              {activeTab === 'career' && 'End-to-end career guidance, psychological analysis, ATS resume transformations, and LinkedIn optimization for students and senior professionals.'}
-            </p>
-
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => {
-                  if (activeTab === 'web') openLightbox(WEB_DEV_SLIDES, 0);
-                  if (activeTab === 'cyber') openLightbox(CYBER_SLIDES, 0);
-                  if (activeTab === 'career') openLightbox(CAREER_SLIDES, 0);
-                }}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  background: '#ef4444',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Maximize2 size={14} /> Open Full Presentation Deck
+        {/* Featured deck for the selected pillar */}
+        <div className="card services-banner">
+          <div className="services-banner-copy">
+            <h3>{pillar.title}</h3>
+            <p>{pillar.desc}</p>
+            <div className="services-banner-actions">
+              <button type="button" className="btn-primary" data-magnetic onClick={() => onOpenContact(pillar.enquiry)}>
+                <RollText>Get a proposal</RollText>
+                <ArrowRight size={18} />
               </button>
-
-              <button
-                onClick={() => onOpenContact(`Inquiry for ${activeTab.toUpperCase()} Services`)}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  background: 'transparent',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Request Custom Proposal
+              <button type="button" className="btn-secondary" onClick={() => openLightbox(pillar.slides, 0)}>
+                <Maximize2 size={16} /> View deck
               </button>
             </div>
           </div>
 
-          {/* Interactive Slide Thumbnail Preview */}
-          <div
-            onClick={() => {
-              if (activeTab === 'web') openLightbox(WEB_DEV_SLIDES, 0);
-              if (activeTab === 'cyber') openLightbox(CYBER_SLIDES, 0);
-              if (activeTab === 'career') openLightbox(CAREER_SLIDES, 0);
-            }}
-            style={{
-              position: 'relative',
-              borderRadius: '12px',
-              overflow: 'hidden',
-              cursor: 'pointer',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              background: '#000',
-              boxShadow: '0 15px 35px rgba(0, 0, 0, 0.7)',
-              aspectRatio: '16 / 9',
-            }}
-          >
-            <img
-              src={
-                activeTab === 'web'
-                  ? '/assets/web-dev/slide_01.png'
-                  : activeTab === 'cyber'
-                  ? '/assets/cyber/1.png'
-                  : '/assets/career/student_slide_01.png'
-              }
-              alt="Deck Cover"
-              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-            />
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                background: 'rgba(0,0,0,0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                color: '#ffffff',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                opacity: 0,
-                transition: 'opacity 0.2s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = '0')}
-            >
-              <Maximize2 size={18} /> Click to View Fullscreen Slide Deck
+          <div className="services-banner-frame" data-cursor="view" onClick={() => openLightbox(pillar.slides, 0)}>
+            <img src={media(pillar.cover)} alt={`${pillar.tab} presentation, cover slide`} width="800" height="450" loading="lazy" decoding="async" />
+            <div className="media-hint" aria-hidden="true">
+              <Maximize2 size={18} /> View deck
             </div>
           </div>
         </div>
 
-        {/* =========================================================================
-            DETAILED SOLUTION CARDS FOR THE ACTIVE PILLAR
-           ========================================================================= */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-            gap: '20px',
-          }}
-        >
-          {activeTab === 'web' &&
-            webSolutions.map((srv, idx) => (
-              <SpotlightCard
-                key={idx}
-                className="panel-padding"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  borderTop: '3px solid #eb1623',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                    <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(235, 22, 35, 0.12)' }}>
-                      {srv.icon}
-                    </div>
+        {/* Services in the selected pillar */}
+        <div className="services-grid">
+          {pillar.services.map((srv) => {
+            const Icon = srv.icon;
+            return (
+              <SpotlightCard key={srv.title} className="panel-padding service-card">
+                <div className="service-card__top">
+                  <span className="icon-tile service-card__icon">
+                    <Icon size={22} aria-hidden="true" />
+                  </span>
+                  {srv.price && <span className="chip chip-accent service-price">{srv.price}</span>}
+                </div>
+
+                <h3>{srv.title}</h3>
+                <p>{srv.desc}</p>
+
+                <ul className="check-list">
+                  {srv.features.map((feature) => (
+                    <li key={feature}>
+                      <Check size={16} aria-hidden="true" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="service-card__foot">
+                  <button type="button" className="btn-ghost btn-sm" onClick={() => onOpenContact(srv.title)}>
+                    {srv.price ? 'Book now' : 'Enquire'} <ArrowRight size={16} />
+                  </button>
+                  {srv.slide !== undefined && (
                     <button
-                      onClick={() => openLightbox(WEB_DEV_SLIDES, srv.slideIndex)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#eb1623',
-                        cursor: 'pointer',
-                        fontSize: '0.74rem',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                      }}
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => openLightbox(pillar.slides, srv.slide)}
+                      aria-label={`View slide: ${srv.title}`}
+                      title="View slide"
                     >
-                      <Maximize2 size={12} /> View Slide
+                      <Maximize2 size={16} />
                     </button>
-                  </div>
-
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '8px' }}>
-                    {srv.title}
-                  </h3>
-                  <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.5 }}>
-                    {srv.desc}
-                  </p>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
-                    {srv.features.map((f, i) => (
-                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                        <Check size={14} color="#eb1623" style={{ flexShrink: 0 }} />
-                        <span>{f}</span>
-                      </div>
-                    ))}
-                  </div>
+                  )}
                 </div>
-
-                <button
-                  onClick={() => onOpenContact(`Inquiry: ${srv.title}`)}
-                  className="btn-secondary"
-                  style={{ width: '100%', justifyContent: 'center', fontSize: '0.82rem' }}
-                >
-                  Consult on this Solution
-                </button>
               </SpotlightCard>
-            ))}
-
-          {activeTab === 'cyber' &&
-            cyberSolutions.map((srv, idx) => (
-              <SpotlightCard
-                key={idx}
-                className="panel-padding"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  borderTop: '3px solid #ff2a38',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                    <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(235, 22, 35, 0.12)' }}>
-                      {srv.icon}
-                    </div>
-                    <button
-                      onClick={() => openLightbox(CYBER_SLIDES, srv.slideIndex)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#ff2a38',
-                        cursor: 'pointer',
-                        fontSize: '0.74rem',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                      }}
-                    >
-                      <Maximize2 size={12} /> View Slide
-                    </button>
-                  </div>
-
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '8px' }}>
-                    {srv.title}
-                  </h3>
-                  <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.5 }}>
-                    {srv.desc}
-                  </p>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
-                    {srv.features.map((f, i) => (
-                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                        <Check size={14} color="#ff2a38" style={{ flexShrink: 0 }} />
-                        <span>{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => onOpenContact(`Cyber Audit Inquiry: ${srv.title}`)}
-                  className="btn-secondary"
-                  style={{ width: '100%', justifyContent: 'center', fontSize: '0.82rem' }}
-                >
-                  Schedule Security Scoping
-                </button>
-              </SpotlightCard>
-            ))}
-
-          {activeTab === 'career' &&
-            careerSolutions.map((srv, idx) => (
-              <SpotlightCard
-                key={idx}
-                className="panel-padding"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  borderTop: '3px solid #eb1623',
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
-                    <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(235, 22, 35, 0.12)' }}>
-                      {srv.icon}
-                    </div>
-                    {srv.price && (
-                      <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ff2a38', fontFamily: 'var(--font-mono)' }}>
-                        {srv.price}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '8px' }}>
-                    {srv.title}
-                  </h3>
-                  <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.5 }}>
-                    {srv.desc}
-                  </p>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
-                    {srv.features.map((f, i) => (
-                      <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem', color: '#cbd5e1' }}>
-                        <Check size={14} color="#eb1623" style={{ flexShrink: 0 }} />
-                        <span>{f}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => onOpenContact(`Career Service Booking: ${srv.title}`)}
-                  className="btn-secondary"
-                  style={{ width: '100%', justifyContent: 'center', fontSize: '0.82rem' }}
-                >
-                  Book Consultation
-                </button>
-              </SpotlightCard>
-            ))}
+            );
+          })}
         </div>
-
       </div>
 
-      {/* Lightbox for zooming slides */}
       <ImageLightbox
         isOpen={lightboxOpen}
         images={lightboxImages}

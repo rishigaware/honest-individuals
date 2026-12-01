@@ -3,11 +3,31 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/png" href="/assets/logo.png" />
+  <link rel="icon" type="image/png" href="/assets/opt/logo-96.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Honest Individuals (HI Group) | Web Development, Cybersecurity & Career Growth</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="" />
+  <title>Honest Individuals (HI Group) | Web Development, Cybersecurity & Career Services</title>
   <meta name="description"
-    content="Honest Individuals (HI Group) provides enterprise-grade Web & Mobile Development, OWASP Offensive Security PenTesting, and ATS Career Growth Solutions." />
+    content="Honest Individuals (HI Group) builds websites and business apps, runs OWASP-based security testing, and offers career counselling and ATS resume services." />
+  <script>
+    /* Apply the saved color theme and light/dark mode before first paint, so the page never
+       flashes the wrong colors (see src/theme/theme.js; the colors are in src/theme/themes.css) */
+    (function () {
+      var root = document.documentElement, theme = null, mode = null;
+      try {
+        theme = localStorage.getItem('hi:theme');
+        mode = localStorage.getItem('hi:mode');
+      } catch (e) {}
+      root.dataset.theme = theme || 'crimson';
+      root.dataset.mode = mode === 'light' || mode === 'dark' ? mode
+        : window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" />
 </head>
 
 <body>

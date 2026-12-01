@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ServicesSection from './components/ServicesSection';
@@ -9,15 +9,33 @@ import TrustSection from './components/TrustSection';
 import PortfolioSection from './components/PortfolioSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
-import { useScrollAnimations } from './animations/ScrollAnimations';
+import { useScrollAnimations } from './animations/useScrollAnimations';
+import { useSmoothScroll, scrollToTarget } from './animations/smoothScroll';
+import { useMagneticButtons } from './animations/useMagneticButtons';
+import Preloader from './animations/Preloader';
+import CustomCursor from './animations/CustomCursor';
+import Marquee from './animations/Marquee';
+import BackToTop from './animations/BackToTop';
+import { HERO_HIGHLIGHTS } from './data/heroHighlights';
+import { initTheme } from './theme/theme';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState('');
+  const appRef = useRef(null);
 
-  // Initialize GSAP ScrollTrigger animations for all sections
-  useScrollAnimations();
+  // Lenis smooth scrolling (native scrolling when reduced motion is preferred)
+  useSmoothScroll();
+
+  // GSAP ScrollTrigger animations for all sections, scoped to the app root
+  useScrollAnimations(appRef);
+
+  // CTAs lean toward the mouse (mouse/trackpad users who allow motion)
+  useMagneticButtons();
+
+  // Browser bar color + following the system light/dark setting (theme colors: src/theme/themes.css)
+  useEffect(() => initTheme(), []);
 
   // ScrollSpy IntersectionObserver to update Navbar active tab on scroll
   useEffect(() => {
@@ -51,15 +69,10 @@ export default function App() {
     };
   }, []);
 
-  // Smooth Scroll to Section when Tab is clicked
+  // Smooth Scroll to Section when Tab is clicked (offset keeps it clear of the fixed navbar)
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
-    const element = document.getElementById(tabId);
-    if (element) {
-      const yOffset = -70; // offset for fixed top navbar
-      const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
+    scrollToTarget(tabId);
   };
 
   const handleOpenContact = (serviceName = '') => {
@@ -73,7 +86,11 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div ref={appRef} className="app">
+      {/* First-visit preloader and the custom cursor (both render nothing when not applicable) */}
+      <Preloader />
+      <CustomCursor />
+
       {/* Fixed Navigation Bar with Active Tab Indicators */}
       <Navbar
         activeTab={activeTab}
@@ -82,12 +99,16 @@ export default function App() {
       />
 
       {/* Main Single-Page View: All 8 Core Sections */}
-      <main style={{ flexGrow: 1 }}>
+      {/* site-main slides away over the footer on desktop (curtain reveal, motion.css) */}
+      <main className="site-main">
         
         {/* Section 01: Home / Hero */}
         <section id="home">
           <Hero onNavigate={handleTabChange} onOpenContact={handleOpenContact} />
         </section>
+
+        {/* Scrolling strip of the hero highlights */}
+        <Marquee items={HERO_HIGHLIGHTS} />
 
         {/* Section 02: Digital Engineering & Services */}
         <ServicesSection onOpenContact={handleOpenContact} />
@@ -125,6 +146,9 @@ export default function App() {
 
       {/* Footer with Smooth Section Scroll Links */}
       <Footer onSelectTab={handleTabChange} />
+
+      {/* Floating back-to-top button with scroll-progress ring */}
+      <BackToTop />
     </div>
   );
 }

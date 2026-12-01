@@ -1,0 +1,159 @@
+/* =========================================================================
+   COLOR THEMES — the one place where the site's colors are defined.
+
+   Every color in the app (components, animations, canvas, overlays) reads the
+   variables below, so changing a value here re-colors the whole site.
+
+   <html data-theme="crimson | ocean | emerald | violet | amber"
+         data-mode="light | dark">
+   Both are set before first paint by the script in index.html and later by the
+   theme switcher in the navbar (src/theme/theme.js lists the themes).
+
+   1. ACCENT PALETTES — one block per color theme. Each gives values for light
+      mode (-l) and dark mode (-d):
+        --fill-*     solid accent: buttons, active tabs, highlights
+        --on-fill-*  text and icons drawn on top of that fill
+        --ink-*      accent for text and icons on the page background
+        --alt-*      second accent, paired with the first in gradients
+   2. NEUTRALS — backgrounds, surfaces, lines, text and shadows per mode.
+   3. DERIVED TOKENS — tints and gradients mixed from the above (no need to edit).
+   ========================================================================= */
+
+/* ── 1. Accent palettes ──────────────────────────────────────────────────── */
+
+:root,
+[data-theme='crimson'] {
+  --fill-l: #e11d2e;  --on-fill-l: #ffffff;  --ink-l: #d01a2a;  --alt-l: #f97316;
+  --fill-d: #e11d2e;  --on-fill-d: #ffffff;  --ink-d: #ff5a66;  --alt-d: #fb923c;
+}
+
+[data-theme='ocean'] {
+  --fill-l: #2563eb;  --on-fill-l: #ffffff;  --ink-l: #1d4ed8;  --alt-l: #0891b2;
+  --fill-d: #2563eb;  --on-fill-d: #ffffff;  --ink-d: #60a5fa;  --alt-d: #22d3ee;
+}
+
+[data-theme='emerald'] {
+  --fill-l: #047857;  --on-fill-l: #ffffff;  --ink-l: #047857;  --alt-l: #0d9488;
+  --fill-d: #10b981;  --on-fill-d: #04201a;  --ink-d: #34d399;  --alt-d: #2dd4bf;
+}
+
+[data-theme='violet'] {
+  --fill-l: #7c3aed;  --on-fill-l: #ffffff;  --ink-l: #6d28d9;  --alt-l: #db2777;
+  --fill-d: #7c3aed;  --on-fill-d: #ffffff;  --ink-d: #a78bfa;  --alt-d: #f472b6;
+}
+
+[data-theme='amber'] {
+  --fill-l: #b45309;  --on-fill-l: #ffffff;  --ink-l: #b45309;  --alt-l: #dc2626;
+  --fill-d: #f59e0b;  --on-fill-d: #1f1300;  --ink-d: #fbbf24;  --alt-d: #f97316;
+}
+
+/* ── 2. Neutrals ─────────────────────────────────────────────────────────── */
+
+:root,
+[data-mode='light'] {
+  color-scheme: light;
+
+  --primary: var(--fill-l);
+  --on-primary: var(--on-fill-l);
+  --primary-ink: var(--ink-l);
+  --secondary: var(--alt-l);
+
+  --bg: #ffffff;
+  --bg-alt: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --surface-3: #e9ecf1;
+  --line: #e4e7ec;
+  --line-strong: #cfd5de;
+
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #64748b;
+
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.07);
+  --shadow-md: 0 10px 28px -10px rgb(15 23 42 / 0.16), 0 2px 6px rgb(15 23 42 / 0.05);
+  --shadow-lg: 0 28px 56px -18px rgb(15 23 42 / 0.24);
+  --header-bg: rgb(255 255 255 / 0.82);
+  --overlay: rgb(15 23 42 / 0.62);
+
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --info: #0369a1;
+}
+
+[data-mode='dark'] {
+  color-scheme: dark;
+
+  --primary: var(--fill-d);
+  --on-primary: var(--on-fill-d);
+  --primary-ink: var(--ink-d);
+  --secondary: var(--alt-d);
+
+  --bg: #0b0d12;
+  --bg-alt: #0f1218;
+  --surface: #141821;
+  --surface-2: #1a1f2a;
+  --surface-3: #232a37;
+  --line: #232a36;
+  --line-strong: #323b4b;
+
+  --text: #f1f5f9;
+  --text-2: #a7b1c2;
+  --text-3: #7f8a9d;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-md: 0 12px 32px -12px rgb(0 0 0 / 0.7);
+  --shadow-lg: 0 32px 64px -20px rgb(0 0 0 / 0.8);
+  --header-bg: rgb(11 13 18 / 0.78);
+  --overlay: rgb(3 4 7 / 0.78);
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --info: #38bdf8;
+}
+
+/* Fixed in both modes */
+:root {
+  --white: #ffffff;
+  --black: #000000;
+
+  /* code / terminal panel (stays dark, like a real terminal) */
+  --term-bg: #0d1117;
+  --term-bar: #161b22;
+  --term-line: #262c36;
+  --term-text: #e6edf3;
+  --term-dim: #8b949e;
+  --term-red: #ff7b72;
+  --term-amber: #e3b341;
+  --term-green: #3fb950;
+  --term-blue: #79c0ff;
+
+  /* darkening layer over images (hover hints, captions) */
+  --scrim: rgb(0 0 0 / 0.55);
+
+  /* tile behind the logo: its white "H" needs a dark backdrop in light mode too */
+  --logo-bg: #0d1017;
+}
+
+/* ── 3. Derived tokens ───────────────────────────────────────────────────── */
+
+:root {
+  --primary-hover: color-mix(in oklab, var(--primary) 86%, var(--text));
+  --primary-soft: color-mix(in srgb, var(--primary-ink) 11%, transparent);
+  --primary-soft-strong: color-mix(in srgb, var(--primary-ink) 20%, transparent);
+  --primary-line: color-mix(in srgb, var(--primary-ink) 38%, transparent);
+  --primary-glow: color-mix(in srgb, var(--primary) 34%, transparent);
+  --secondary-soft: color-mix(in srgb, var(--secondary) 14%, transparent);
+
+  --gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  --gradient-ink: linear-gradient(120deg, var(--primary-ink) 0%, var(--secondary) 100%);
+
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+  --info-soft: color-mix(in srgb, var(--info) 14%, transparent);
+
+  --focus-ring: var(--primary-ink);
+}

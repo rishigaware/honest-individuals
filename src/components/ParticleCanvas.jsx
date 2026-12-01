@@ -1,5 +1,13 @@
 import React, { useEffect, useRef } from 'react';
+import { MEDIA } from '../animations/tokens';
+import { onThemeChange, tokenRgb } from '../theme/theme';
 
+/**
+ * Hero background: drifting particles joined by faint lines, pushed aside by the mouse.
+ * Colors follow the theme (primary and secondary accents from src/theme/themes.css).
+ * The animation loop only runs while the hero is on screen and the tab is visible (it stops
+ * completely otherwise). With reduced motion it draws one still frame instead.
+ */
 export default function ParticleCanvas() {
   const canvasRef = useRef(null);
 
@@ -8,9 +16,16 @@ export default function ParticleCanvas() {
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
-    let animationFrameId;
-    let width = (canvas.width = canvas.parentElement.offsetWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement.offsetHeight || 600);
+    // The hero itself: its content sits above the canvas, so the canvas alone would only see
+    // the mouse in the empty gaps between text and images.
+    const host = canvas.parentElement || canvas;
+    const reduceMotion = window.matchMedia(MEDIA.reduceMotion);
+    let animationFrameId = 0;
+    let isVisible = true;
+    const readPalette = () => ({ a: tokenRgb('--primary').join(', '), b: tokenRgb('--secondary').join(', ') });
+    let palette = readPalette();
+    let width = (canvas.width = host.offsetWidth || window.innerWidth);
+    let height = (canvas.height = host.offsetHeight || 600);
 
     const mouse = {
       x: null,
@@ -29,16 +44,6 @@ export default function ParticleCanvas() {
       mouse.y = null;
     };
 
-    const handleResize = () => {
-      if (!canvas || !canvas.parentElement) return;
-      width = canvas.width = canvas.parentElement.offsetWidth || window.innerWidth;
-      height = canvas.height = canvas.parentElement.offsetHeight || 600;
-    };
-
-    window.addEventListener('resize', handleResize);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseleave', handleMouseLeave);
-
     // Particle class
     const particleCount = Math.min(width < 768 ? 28 : 55, 60);
     const particles = [];
@@ -52,13 +57,14 @@ export default function ParticleCanvas() {
         this.baseY = this.y;
         this.vx = (Math.random() - 0.5) * 0.7;
         this.vy = (Math.random() - 0.5) * 0.7;
-        this.color = Math.random() > 0.4 ? 'rgba(235, 22, 35, 0.45)' : 'rgba(255, 60, 75, 0.4)';
+        this.tone = Math.random() > 0.4 ? 'a' : 'b';
+        this.alpha = this.tone === 'a' ? 0.45 : 0.4;
       }
 
       draw() {
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-        ctx.fillStyle = this.color;
+        ctx.fillStyle = `rgba(${palette[this.tone]}, ${this.alpha})`;
         ctx.fill();
       }
 
@@ -105,7 +111,7 @@ export default function ParticleCanvas() {
 
           if (dist < maxDistance) {
             const opacity = 1 - dist / maxDistance;
-            ctx.strokeStyle = `rgba(235, 22, 35, ${opacity * 0.18})`;
+            ctx.strokeStyle = `rgba(${palette.a}, ${opacity * 0.18})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(particles[a].x, particles[a].y);
@@ -116,37 +122,76 @@ export default function ParticleCanvas() {
       }
     }
 
-    let isVisible = true;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        isVisible = entries[0].isIntersecting;
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(canvas);
+    /** One still frame (reduced motion, or after a resize while the loop is stopped). */
+    const drawFrame = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < particles.length; i++) particles[i].draw();
+      connect();
+    };
 
     const animate = () => {
-      if (isVisible) {
-        ctx.clearRect(0, 0, width, height);
-        for (let i = 0; i < particles.length; i++) {
-          particles[i].draw();
-          particles[i].update();
-        }
-        connect();
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].draw();
+        particles[i].update();
       }
+      connect();
       animationFrameId = requestAnimationFrame(animate);
     };
 
-    animate();
+    // Start the loop when it can be seen, stop it completely when it can't
+    const sync = () => {
+      const shouldRun = isVisible && !document.hidden && !reduceMotion.matches;
+      if (shouldRun && !animationFrameId) {
+        animationFrameId = requestAnimationFrame(animate);
+      } else if (!shouldRun && animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+      if (reduceMotion.matches) drawFrame();
+    };
+
+    // Resizing clears the canvas; keep the particles spread over the new size
+    const handleResize = () => {
+      const newWidth = host.offsetWidth || window.innerWidth;
+      const newHeight = host.offsetHeight || 600;
+      if (newWidth === width && newHeight === height) return;
+      particles.forEach((p) => {
+        p.x *= newWidth / width;
+        p.y *= newHeight / height;
+      });
+      width = canvas.width = newWidth;
+      height = canvas.height = newHeight;
+      if (!animationFrameId) drawFrame();
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      isVisible = entries[entries.length - 1].isIntersecting;
+      sync();
+    });
+    observer.observe(canvas);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(host);
+
+    host.addEventListener('mousemove', handleMouseMove);
+    host.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('visibilitychange', sync);
+    reduceMotion.addEventListener('change', sync);
+    const stopThemeWatch = onThemeChange(() => {
+      palette = readPalette();
+      if (!animationFrameId) drawFrame();
+    });
+    sync();
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', handleResize);
-      if (canvas) {
-        canvas.removeEventListener('mousemove', handleMouseMove);
-        canvas.removeEventListener('mouseleave', handleMouseLeave);
-      }
       observer.disconnect();
+      resizeObserver.disconnect();
+      host.removeEventListener('mousemove', handleMouseMove);
+      host.removeEventListener('mouseleave', handleMouseLeave);
+      document.removeEventListener('visibilitychange', sync);
+      reduceMotion.removeEventListener('change', sync);
+      stopThemeWatch();
     };
   }, []);
 

@@ -1,0 +1,847 @@
+/* =========================================================================
+   MOTION LAYER
+   Styles for src/animations: reveal helpers, preloader, custom cursor, button
+   hover effects, mobile menu, marquee, tab pills and back-to-top.
+   Colors come only from the theme variables in src/theme/themes.css.
+   ========================================================================= */
+
+:root {
+  --z-back-to-top: 95;
+  --z-mobile-menu: 99; /* the fixed header (z-index 100) stays above the open menu */
+  --z-preloader: 100000;
+  --z-cursor: 2147483647;
+}
+
+/* Keyboard focus: a ring in the theme accent on whatever has keyboard focus (mouse clicks
+   don't show it). Form fields use their own focus style (.input:focus). */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Set by the GSAP reveal system while it animates an element; CSS transitions would re-ease every frame */
+.is-gsap-revealing {
+  transition: none !important;
+}
+
+/* Looping decorations stay still for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .glow-border::after,
+  .cyber-terminal::after {
+    display: none;
+  }
+}
+
+/* Theme switch: the new colors grow out of the clicked control (src/theme/theme.js) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* ─── Preloader ─────────────────────────────────────────────────────────── */
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-preloader);
+}
+
+.preloader__accent,
+.preloader__panel {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0% 0% 0% 0%);
+}
+
+.preloader__accent {
+  background: var(--gradient);
+}
+
+.preloader__panel {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, var(--primary-soft) 0%, transparent 55%),
+    var(--bg);
+}
+
+.preloader__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.preloader__logo {
+  width: clamp(72px, 13vw, 104px);
+  height: auto;
+  padding: clamp(12px, 2.2vw, 18px);
+  border-radius: 24%;
+  background: var(--logo-bg);
+}
+
+.preloader__wordmark {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.35em;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(1.6rem, 5vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.preloader__mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.preloader__word {
+  display: inline-block;
+}
+
+.preloader__word--accent {
+  color: var(--primary-ink);
+}
+
+.preloader__bar {
+  width: min(260px, 60vw);
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.preloader__bar-fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--gradient);
+}
+
+.preloader__count {
+  position: absolute;
+  right: clamp(16px, 4vw, 48px);
+  bottom: clamp(12px, 3vw, 36px);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(3rem, 12vw, 8rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.preloader__percent {
+  margin-left: 0.08em;
+  font-size: 0.4em;
+  vertical-align: top;
+  color: var(--primary-ink);
+}
+
+/* ─── Custom cursor ─────────────────────────────────────────────────────── */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+
+html.has-custom-cursor :is(input, textarea, select, [contenteditable="true"]) {
+  cursor: auto !important;
+}
+
+.cursor-dot,
+.cursor-ring,
+.cursor-view {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-cursor);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+
+/* white + difference blending: shows dark on light pages and light on dark ones */
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--white);
+  mix-blend-mode: difference;
+}
+
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--white);
+  mix-blend-mode: difference;
+}
+
+.cursor-view {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  color: var(--on-primary);
+  background: var(--gradient);
+  box-shadow: 0 10px 30px var(--primary-glow);
+}
+
+/* ─── Buttons: text roll, icon nudge, magnetic ──────────────────────────── */
+.roll-text {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.roll-text__line {
+  display: block;
+  transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.roll-text__line--clone {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  user-select: none;
+}
+
+:is(.btn-primary, .btn-secondary, [data-roll]):is(:hover, :focus-visible) .roll-text__line {
+  transform: translateY(-100%);
+}
+
+:is(.btn-primary, .btn-secondary, .btn-ghost, [data-roll]) :is(.lucide-arrow-right, .lucide-send) {
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+:is(.btn-primary, .btn-secondary, .btn-ghost, [data-roll]):is(:hover, :focus-visible) .lucide-arrow-right {
+  transform: translateX(4px);
+}
+
+:is(.btn-primary, .btn-secondary, [data-roll]):is(:hover, :focus-visible) .lucide-send {
+  transform: translate(3px, -3px);
+}
+
+/* While magnetic buttons are active, GSAP owns their transform: keep CSS from transitioning
+   or overriding it. */
+html.has-magnetic :is(.btn-primary, .btn-secondary, [data-magnetic]) {
+  transition-property: background, background-color, border-color, box-shadow, color, opacity !important;
+}
+
+html.has-magnetic :is(.btn-primary, .btn-secondary, [data-magnetic]):is(:hover, :active) {
+  transform: none;
+}
+
+/* ─── Mobile menu (full-screen circle reveal) ───────────────────────────── */
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-mobile-menu);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding:
+    calc(var(--header-h) + 20px + env(safe-area-inset-top))
+    max(var(--gutter), env(safe-area-inset-right))
+    calc(24px + env(safe-area-inset-bottom))
+    max(var(--gutter), env(safe-area-inset-left));
+  background:
+    radial-gradient(circle at 90% 0%, var(--primary-soft) 0%, transparent 55%),
+    var(--bg);
+  clip-path: circle(0px at calc(100% - 36px) 36px);
+  visibility: hidden;
+  opacity: 0;
+}
+
+.mobile-menu__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.mobile-menu__item:not(.mobile-menu__cta) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 4px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: left;
+  color: var(--text);
+}
+
+.mobile-menu__item:not(.mobile-menu__cta) svg {
+  color: var(--text-3);
+  transition: transform 0.3s var(--ease-out), color 0.3s ease;
+}
+
+.mobile-menu__item[aria-current='true'] {
+  color: var(--primary-ink);
+}
+
+.mobile-menu__item[aria-current='true'] svg,
+.mobile-menu__item:hover svg {
+  color: var(--primary-ink);
+  transform: translateX(4px);
+}
+
+.mobile-menu__cta {
+  margin-top: 24px;
+  min-height: 52px;
+}
+
+@media (min-width: 1100px) {
+  .mobile-menu {
+    display: none;
+  }
+}
+
+/* ─── Marquee ───────────────────────────────────────────────────────────── */
+.marquee {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(16px, 2.4vw, 24px) 0;
+  background: var(--bg-alt);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, var(--black) 8%, var(--black) 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, var(--black) 8%, var(--black) 92%, transparent 100%);
+}
+
+.marquee__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.marquee__half {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.marquee__item {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 2.4vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.marquee__item:nth-child(even) .marquee__text {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--text-3);
+}
+
+.marquee__sep {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin: 0 clamp(18px, 3vw, 40px);
+  background: var(--primary);
+  transform: rotate(45deg);
+}
+
+/* ─── Hero ──────────────────────────────────────────────────────────────── */
+.hero-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    color-mix(in srgb, var(--white) 22%, transparent) 0%,
+    transparent 55%
+  );
+}
+
+/* ─── Tabs: the sliding active pill (services, portfolio, navbar) ───────── */
+.services-tab-pill,
+.portfolio-tab-pill,
+.nav-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  box-shadow: 0 8px 18px -10px var(--primary-glow);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.service-card:hover .service-card__icon svg {
+  animation: iconBounce 0.7s cubic-bezier(0.28, 0.84, 0.42, 1);
+}
+
+@keyframes iconBounce {
+  0% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-6px) scale(1.12); }
+  55% { transform: translateY(0) scale(0.95); }
+  75% { transform: translateY(-2px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* ─── Process ───────────────────────────────────────────────────────────── */
+.process-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -18px;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--line);
+}
+
+.process-progress__fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--gradient);
+}
+
+/* All phases share one grid cell; only the active one is shown */
+.process-panels {
+  display: grid;
+}
+
+.process-panel {
+  grid-area: 1 / 1;
+}
+
+.process-panel:not(.is-active) {
+  visibility: hidden;
+}
+
+/* ─── Shared: screen-reader-only text, rotating border light ──────────── */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A short light travels around the border of featured cards (element must be positioned) */
+@property --glow-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.glow-border::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--glow-angle),
+    transparent 0deg 250deg,
+    var(--primary) 300deg,
+    var(--secondary) 330deg,
+    transparent 360deg
+  );
+  /* only the 1px padding ring stays visible */
+  -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0);
+  mask-composite: exclude;
+  animation: glowSpin 6s linear infinite;
+}
+
+@keyframes glowSpin {
+  to { --glow-angle: 360deg; }
+}
+
+/* ─── Cybersecurity ─────────────────────────────────────────────────────── */
+/* Color-split glitch whenever the heading is hovered */
+.cyber-glitch:hover,
+.cyber-glitch:hover * {
+  animation: rgbSplit 0.45s steps(3, end) 1;
+}
+
+@keyframes rgbSplit {
+  0% { text-shadow: 2px 0 var(--primary), -2px 0 var(--secondary); transform: translate(0, 0); }
+  25% { text-shadow: -3px 0 var(--primary), 3px 0 var(--secondary); transform: translate(-1px, 1px); }
+  50% { text-shadow: 3px 1px var(--primary), -3px -1px var(--secondary); transform: translate(1px, -1px); }
+  75% { text-shadow: -1px -1px var(--primary), 1px 1px var(--secondary); transform: translate(0, 1px); }
+}
+
+/* Faint scanline sweeping down the terminal */
+.cyber-terminal {
+  position: relative;
+}
+
+.cyber-terminal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    transparent 48%,
+    color-mix(in srgb, var(--ink-d) 22%, transparent) 50%,
+    transparent 52%,
+    transparent 100%
+  );
+  animation: terminalScan 7s linear infinite;
+}
+
+@keyframes terminalScan {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(50%); }
+}
+
+/* Severity badges breathe in their own color (critical faster) */
+.cyber-severity {
+  animation: severityPulse var(--pulse, 2.4s) ease-in-out infinite;
+}
+
+@keyframes severityPulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 12px 1px color-mix(in srgb, currentColor 55%, transparent); }
+}
+
+.cyber-live {
+  animation: livePulse 2.2s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* Blinking block caret that follows the typed exploit PoC (terminal stays dark in both modes) */
+.terminal-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--ink-d);
+  animation: caretBlink 1s steps(1) infinite;
+}
+
+@keyframes caretBlink {
+  50% { opacity: 0; }
+}
+
+/* ─── Career Hub: odometer total ────────────────────────────────────────── */
+.odometer {
+  display: inline-flex;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.odometer__visual {
+  display: inline-flex;
+  align-items: flex-start;
+  line-height: 1.15em;
+}
+
+.odometer__digit {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+
+.odometer__strip {
+  display: flex;
+  flex-direction: column;
+}
+
+.odometer__strip > span {
+  display: block;
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+
+/* ─── Trust: sticky stacking pillars on desktop ─────────────────────────── */
+.trust-stack__item {
+  display: flex;
+  flex-direction: column;
+}
+
+.trust-stack__item > .trust-pillar {
+  flex: 1;
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .trust-pillars {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    /* every card as tall as the tallest so the stack lines up, then a short empty row that
+       lets the last card settle into its slot and the full deck hold before it scrolls away */
+    grid-template-rows: repeat(3, 1fr) 14vh;
+    gap: 16vh 0 !important;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .trust-pillars::after {
+    content: '';
+  }
+
+  .trust-stack__item {
+    position: sticky;
+    top: calc(110px + var(--i, 0) * 26px);
+  }
+}
+
+/* ─── Portfolio ─────────────────────────────────────────────────────────── */
+/* Gallery: grid by default (reduced motion on desktop) */
+.portfolio-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+}
+
+.portfolio-progress {
+  display: none;
+  height: 2px;
+  margin-top: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.portfolio-progress__fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--gradient);
+}
+
+/* Phones & tablets: native swipe carousel */
+@media (max-width: 1023.98px) {
+  .portfolio-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 6px 2px 10px;
+    margin: -6px -2px 0;
+  }
+
+  .portfolio-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .portfolio-track > .portfolio-card {
+    flex: 0 0 min(82%, 320px);
+    scroll-snap-align: start;
+  }
+
+  .portfolio-progress {
+    display: block;
+  }
+}
+
+/* Desktop: one row that scrolls sideways while pinned (class set by usePortfolioAnimations) */
+@media (min-width: 1024px) {
+  .portfolio-gallery.is-horizontal .portfolio-track-viewport {
+    overflow: hidden;
+    /* room for the cards' hover lift and shadow */
+    padding: 10px 4px 20px;
+    margin: -10px -4px -20px;
+  }
+
+  .portfolio-gallery.is-horizontal .portfolio-track {
+    display: flex;
+    width: max-content;
+  }
+
+  .portfolio-gallery.is-horizontal .portfolio-card {
+    flex: none;
+    width: clamp(260px, 24vw, 320px);
+  }
+
+  .portfolio-gallery.is-horizontal .portfolio-progress {
+    display: block;
+  }
+}
+
+/* ─── Contact ───────────────────────────────────────────────────────────── */
+/* An accent underline draws across the focused field */
+.contact-field {
+  position: relative;
+}
+
+.contact-field::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: var(--gradient);
+  transform: scaleX(0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.contact-field:focus-within::after {
+  transform: scaleX(1);
+}
+
+.contact-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--on-primary) 35%, transparent);
+  border-top-color: var(--on-primary);
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.burst-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* ─── Footer: curtain reveal + link underlines ──────────────────────────── */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  /* the page is an opaque sheet that scrolls away to uncover the footer parked beneath it */
+  .site-main {
+    position: relative;
+    z-index: 1;
+    background: var(--bg);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .site-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 0;
+  }
+}
+
+.footer-link {
+  position: relative;
+}
+
+.footer-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background: var(--primary-ink);
+  transform: scaleX(0);
+  transform-origin: right center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.footer-link:hover::after,
+.footer-link:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+/* ─── Back to top ───────────────────────────────────────────────────────── */
+.back-to-top {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: var(--z-back-to-top);
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--header-bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+
+.back-to-top:hover {
+  color: var(--primary-ink);
+  border-color: var(--primary-line);
+}
+
+.back-to-top__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.back-to-top__track,
+.back-to-top__progress {
+  fill: none;
+  stroke-width: 2;
+}
+
+.back-to-top__track {
+  stroke: var(--line);
+}
+
+.back-to-top__progress {
+  stroke: var(--primary);
+  stroke-linecap: round;
+}
+
+.back-to-top .lucide-arrow-up {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.back-to-top:hover .lucide-arrow-up {
+  transform: translateY(-3px);
+}

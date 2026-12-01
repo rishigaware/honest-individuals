@@ -1,500 +1,255 @@
-import React, { useState } from 'react';
-import {
-  ShieldCheck,
-  Lock,
-  FileCode,
-  ChevronRight,
-  ShieldAlert,
-  Terminal,
-  Shield,
-  Maximize2,
-  Award,
-  Smartphone,
-  ExternalLink,
-  CheckCircle2,
-  AlertTriangle
-} from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Check, Lock, Maximize2, Shield, ShieldAlert, Smartphone, Terminal } from 'lucide-react';
 import SpotlightCard from './SpotlightCard';
 import ImageLightbox from './ImageLightbox';
+import RollText from '../animations/RollText';
+import { useCyberAnimations, useTerminalTyping } from '../animations/sections/useCyberAnimations';
 import { CYBER_SLIDES } from '../data/presentationAssets';
+import { media } from '../data/media';
+
+const SURFACES = [
+  {
+    icon: Lock,
+    title: 'Web applications',
+    desc: 'Authentication bypass and business-logic flaws in apps and admin portals.',
+    points: ['OWASP Top 10, tested by hand', 'Session & role-based access flaws', 'Server-side request forgery'],
+  },
+  {
+    icon: ShieldAlert,
+    title: 'APIs',
+    desc: 'REST and GraphQL endpoints probed for data exposure and tampering.',
+    points: ['Object-level authorization (BOLA)', 'Mass-assignment exploits', 'JWT signature manipulation'],
+  },
+  {
+    icon: Smartphone,
+    title: 'Android apps',
+    desc: 'APK reverse engineering and runtime analysis to find exposed secrets.',
+    points: ['JADX decompilation', 'Insecure local storage', 'Hardcoded cloud & API keys'],
+  },
+];
+
+const FINDINGS = [
+  {
+    id: 'VULN-001',
+    title: 'Broken access control (IDOR)',
+    severity: 'Critical',
+    cve: 'OWASP A01:2021',
+    surface: 'Web / REST API',
+    impact: 'Low-privilege users can read other accounts and change user roles.',
+    pocSnippet: 'GET /api/v1/user/account?id=1092 HTTP/1.1\nHost: api.target-client.com\nAuthorization: Bearer <Low_Privilege_Token>\n--> 200 OK (Exposes Admin PII Data & Roles)',
+    recommendation: 'Enforce role-based access control and object-level authorization on the server.',
+  },
+  {
+    id: 'VULN-002',
+    title: 'SQL injection in search',
+    severity: 'High',
+    cve: 'OWASP A03:2021',
+    surface: 'Web backend API',
+    impact: 'Unsanitized input lets an attacker bypass login and dump table data.',
+    pocSnippet: "POST /api/search HTTP/1.1\nContent-Type: application/json\n\n{\"query\": \"admin' UNION SELECT 1,username,password_hash FROM users--\"}",
+    recommendation: 'Use parameterized queries and prepared statements for every database call.',
+  },
+  {
+    id: 'VULN-003',
+    title: 'Hardcoded API key in APK',
+    severity: 'High',
+    cve: 'OWASP M01:2024',
+    surface: 'Android APK',
+    impact: 'Decompiling the app exposes cloud secret keys and admin tokens.',
+    pocSnippet: '// Extracted via jadx -d out app-release.apk\npublic class SecretConfig {\n   public static String AWS_SECRET = "AKIAIOSFODNN7EXAMPLE";\n}',
+    recommendation: 'Keep secrets in a backend vault; never ship static keys inside the app.',
+  },
+  {
+    id: 'VULN-004',
+    title: 'Insecure JWT validation',
+    severity: 'Medium',
+    cve: 'OWASP A07:2021',
+    surface: 'API auth service',
+    impact: 'Tokens using the "none" algorithm are accepted, so tokens can be forged.',
+    pocSnippet: 'Header: {"alg": "none", "typ": "JWT"}\nPayload: {"user": "admin", "role": "superadmin"}',
+    recommendation: 'Require RS256 signatures and reject unsigned tokens.',
+  },
+];
+
+/**
+ * Right side of the terminal: one finding's PoC and fix. Keyed by finding id, so every
+ * selection mounts fresh and types itself out again.
+ */
+function TerminalFinding({ vuln, armed, onOpenContact }) {
+  const panelRef = useRef(null);
+  useTerminalTyping(panelRef, armed);
+  const pocLines = vuln.pocSnippet.split('\n');
+
+  return (
+    <div ref={panelRef} className="cyber-finding">
+      <div className="cyber-finding__meta">
+        <span>
+          Surface: <strong>{vuln.surface}</strong>
+        </span>
+        <span className="cyber-finding__cve">{vuln.cve}</span>
+      </div>
+
+      <h4 className="cyber-finding__title">{vuln.title}</h4>
+      <p className="cyber-finding__impact">{vuln.impact}</p>
+
+      <p className="cyber-finding__label">Proof of concept</p>
+      <pre className="cyber-poc">
+        {pocLines.map((line, i) => (
+          <span className="cyber-poc__line" key={i}>
+            {line}
+            {i < pocLines.length - 1 ? '\n' : ''}
+          </span>
+        ))}
+      </pre>
+
+      <div className="cyber-finding__fix">
+        <p className="cyber-finding__label">Fix</p>
+        <p>{vuln.recommendation}</p>
+      </div>
+
+      <div className="cyber-finding__actions">
+        <button type="button" className="btn-primary btn-sm" data-magnetic onClick={() => onOpenContact('Security audit')}>
+          <RollText>Request an audit</RollText>
+          <ArrowRight size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function SecurityLedger({ onOpenContact }) {
   const [selectedVuln, setSelectedVuln] = useState(0);
+  const [terminalReady, setTerminalReady] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
+  const sectionRef = useRef(null);
+
+  // Scroll reveals; the terminal "boots" before the first finding types out
+  useCyberAnimations(sectionRef, { onTerminalReady: () => setTerminalReady(true) });
 
   const openCyberSlide = (idx) => {
     setLightboxIndex(idx);
     setLightboxOpen(true);
   };
 
-  const vulnerabilities = [
-    {
-      id: 'VULN-001',
-      title: 'Broken Access Control & IDOR (BOLA)',
-      severity: 'Critical',
-      severityColor: '#ef4444',
-      badgeClass: 'badge-rose',
-      cve: 'OWASP A01:2021',
-      surface: 'Web / REST API',
-      impact: 'Allows unauthenticated users to access sensitive database records and alter user roles.',
-      pocSnippet: 'GET /api/v1/user/account?id=1092 HTTP/1.1\nHost: api.target-client.com\nAuthorization: Bearer <Low_Privilege_Token>\n--> 200 OK (Exposes Admin PII Data & Roles)',
-      recommendation: 'Enforce server-side role-based access control (RBAC) and object-level authorization checks.',
-    },
-    {
-      id: 'VULN-002',
-      title: 'SQL Injection in Search Endpoint',
-      severity: 'High',
-      severityColor: '#f59e0b',
-      badgeClass: 'badge-amber',
-      cve: 'OWASP A03:2021',
-      surface: 'Web Backend API',
-      impact: 'Unsanitized input allows attacker to bypass authentication and dump table data.',
-      pocSnippet: "POST /api/search HTTP/1.1\nContent-Type: application/json\n\n{\"query\": \"admin' UNION SELECT 1,username,password_hash FROM users--\"}",
-      recommendation: 'Implement parameterized SQL queries and prepared statements across all database connectors.',
-    },
-    {
-      id: 'VULN-003',
-      title: 'Hardcoded API Key in Android APK',
-      severity: 'High',
-      severityColor: '#f59e0b',
-      badgeClass: 'badge-amber',
-      cve: 'OWASP M01:2024',
-      surface: 'Android APK Binary',
-      impact: 'Decompilation via JADX exposes AWS Secret Keys and Firebase Admin Tokens inside APK assets.',
-      pocSnippet: '// Extracted via jadx -d out app-release.apk\npublic class SecretConfig {\n   public static String AWS_SECRET = "AKIAIOSFODNN7EXAMPLE";\n}',
-      recommendation: 'Store sensitive keys in secure key vaults / backend secrets managers; never embed static keys in APK binaries.',
-    },
-    {
-      id: 'VULN-004',
-      title: 'Insecure JWT Token Validation',
-      severity: 'Medium',
-      severityColor: '#0284c7',
-      badgeClass: 'badge-cyan',
-      cve: 'OWASP A07:2021',
-      surface: 'API Auth Service',
-      impact: 'Acceptance of "none" algorithm in JWT headers allows unauthorized token forgery.',
-      pocSnippet: 'Header: {"alg": "none", "typ": "JWT"}\nPayload: {"user": "admin", "role": "superadmin"}',
-      recommendation: 'Enforce asymmetric RS256 algorithm validation and reject unsigned token headers.',
-    },
-  ];
+  const activeVuln = FINDINGS[selectedVuln];
 
   return (
-    <section id="cybersecurity" className="section-padding" style={{ position: 'relative', background: '#090b0e', color: '#ffffff', borderTop: '1px solid rgba(255, 255, 255, 0.06)' }}>
-      
-      {/* Background Cyber Red Glow */}
-      <div
-        style={{
-          position: 'absolute',
-          top: '20%',
-          right: '5%',
-          width: '500px',
-          height: '500px',
-          background: 'radial-gradient(circle, rgba(235, 22, 35, 0.12) 0%, transparent 70%)',
-          pointerEvents: 'none',
-        }}
-      />
-
-      <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-        
-        {/* Section Header */}
-        <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto clamp(28px, 5vw, 45px) auto' }}>
-          <span
-            className="wf-float-pill"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '4px 14px',
-              borderRadius: '9999px',
-              background: 'rgba(235, 22, 35, 0.14)',
-              border: '1px solid rgba(235, 22, 35, 0.35)',
-              color: '#ff3344',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              marginBottom: '12px',
-            }}
-          >
-            <Shield size={13} /> Offensive Security Assessment
+    <section ref={sectionRef} id="cybersecurity" className="section-padding cyber">
+      <div className="container">
+        <div className="section-head cyber-header">
+          <span className="badge wf-float-pill">
+            <Shield size={14} aria-hidden="true" /> Cybersecurity
           </span>
-          <h2 style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.85rem)', fontWeight: 800, marginBottom: '8px', color: '#ffffff' }}>
-            Zero-Compromise <span style={{ color: '#eb1623', textShadow: '0 0 25px rgba(235, 22, 35, 0.4)' }}>Ethical Hacking</span> & Threat Validation
-          </h2>
-          <p style={{ color: '#94a3b8', fontSize: '0.88rem', lineHeight: 1.6 }}>
-            Engineered by a dedicated offensive security squad holding <strong style={{ color: '#ffffff' }}>OSCP, CEH, and OWASP Expert</strong> credentials. Comprehensive Web, API, and Android vulnerability validation.
-          </p>
+          {/* Decodes like a terminal on scroll; color-split glitch on hover (motion.css) */}
+          <h2 className="cyber-title cyber-glitch">Find the weak spots before attackers do</h2>
+          <p className="cyber-intro">OSCP and CEH-certified testers covering web apps, APIs and Android.</p>
         </div>
 
-        {/* 3 Core Attack Surfaces (with Slide 3 Visual Link) */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
-            gap: '20px',
-            marginBottom: '36px',
-          }}
-        >
-          {/* Card 1: Web Exploitation */}
-          <SpotlightCard className="panel-padding card-slide-animate" style={{ background: '#11141b', borderTop: '3px solid #eb1623', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(235, 22, 35, 0.15)', color: '#ff2a38' }}>
-                <Lock size={20} />
-              </div>
-              <button
-                onClick={() => openCyberSlide(2)}
-                style={{ background: 'transparent', border: 'none', color: '#ff2a38', cursor: 'pointer', fontSize: '0.74rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}
-              >
-                <Maximize2 size={12} /> Slide 3
-              </button>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '6px' }}>
-              Web Exploitation
-            </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.84rem', lineHeight: 1.5, marginBottom: '14px' }}>
-              Forcing authentication bypass and breaking deep business logic flows across web applications and admin portals.
-            </p>
-            <div style={{ fontSize: '0.78rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div>✓ OWASP Top 10 Manual Verification</div>
-              <div>✓ Session Management & RBAC Flaws</div>
-              <div>✓ Server-Side Request Forgery (SSRF)</div>
-            </div>
-          </SpotlightCard>
-
-          {/* Card 2: API Infiltration */}
-          <SpotlightCard className="panel-padding card-slide-animate" style={{ background: '#11141b', borderTop: '3px solid #ff2a38', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(235, 22, 35, 0.15)', color: '#eb1623' }}>
-                <ShieldAlert size={20} />
-              </div>
-              <button
-                onClick={() => openCyberSlide(2)}
-                style={{ background: 'transparent', border: 'none', color: '#ff2a38', cursor: 'pointer', fontSize: '0.74rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}
-              >
-                <Maximize2 size={12} /> Slide 3
-              </button>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '6px' }}>
-              API Infiltration
-            </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.84rem', lineHeight: 1.5, marginBottom: '14px' }}>
-              Probing endpoints to expose unauthorized data access (BOLA/IDOR) and parameter tampering in REST/GraphQL services.
-            </p>
-            <div style={{ fontSize: '0.78rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div>✓ Broken Object-Level Authorization</div>
-              <div>✓ Mass Assignment Exploits</div>
-              <div>✓ JWT Signature Manipulation</div>
-            </div>
-          </SpotlightCard>
-
-          {/* Card 3: Android Anatomy */}
-          <SpotlightCard className="panel-padding card-slide-animate" style={{ background: '#11141b', borderTop: '3px solid #d31825', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-              <div style={{ padding: '8px', borderRadius: '10px', background: 'rgba(211, 24, 37, 0.15)', color: '#ff4d5a' }}>
-                <Smartphone size={20} />
-              </div>
-              <button
-                onClick={() => openCyberSlide(2)}
-                style={{ background: 'transparent', border: 'none', color: '#ff4d5a', cursor: 'pointer', fontSize: '0.74rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}
-              >
-                <Maximize2 size={12} /> Slide 3
-              </button>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '6px' }}>
-              Android Anatomy
-            </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.84rem', lineHeight: 1.5, marginBottom: '14px' }}>
-              Deep reverse engineering, APK decompilation via JADX, and runtime memory analysis to extract sensitive keys and logic.
-            </p>
-            <div style={{ fontSize: '0.78rem', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div>✓ JADX Decompilation Analysis</div>
-              <div>✓ Insecure Local SQLite Storage</div>
-              <div>✓ Hardcoded Cloud & API Secrets</div>
-            </div>
-          </SpotlightCard>
+        {/* Attack surfaces */}
+        <div className="cyber-cards">
+          {SURFACES.map((item) => {
+            const Icon = item.icon;
+            return (
+              <SpotlightCard key={item.title} className="panel-padding cyber-card">
+                <span className="icon-tile cyber-card__icon">
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <h3 className="cyber-card__title">{item.title}</h3>
+                <p>{item.desc}</p>
+                <ul className="check-list cyber-card__points">
+                  {item.points.map((point) => (
+                    <li key={point}>
+                      <Check size={16} aria-hidden="true" />
+                      {point}
+                    </li>
+                  ))}
+                </ul>
+              </SpotlightCard>
+            );
+          })}
         </div>
 
-        {/* =========================================================================
-            CYBERSECURITY SLIDES CAROUSEL / PRESENTATION BANNER
-           ========================================================================= */}
-        <div
-          style={{
-            background: '#11141b',
-            borderRadius: '16px',
-            border: '1px solid rgba(235, 22, 35, 0.28)',
-            padding: '24px',
-            marginBottom: '36px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
-            gap: '24px',
-            alignItems: 'center',
-            boxShadow: '0 12px 30px rgba(0,0,0,0.6)',
-          }}
-        >
-          <div>
-            <span
-              style={{
-                background: 'rgba(239, 68, 68, 0.15)',
-                color: '#ef4444',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-                padding: '3px 10px',
-                borderRadius: '6px',
-                textTransform: 'uppercase',
-                display: 'inline-block',
-                marginBottom: '10px',
-              }}
-            >
-              Official Assessment Deck
+        {/* Assessment deck */}
+        <div className="card cyber-deck glow-border">
+          <div className="cyber-deck__copy">
+            <h3>Reports your auditors accept</h3>
+            <p>Every test ends with a clear, industry-standard report you can share with clients and auditors.</p>
+            <div className="cyber-deck__actions">
+              <button type="button" className="btn-primary" data-magnetic onClick={() => onOpenContact('Security testing')}>
+                <RollText>Request a test</RollText>
+                <ArrowRight size={18} />
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => openCyberSlide(0)}>
+                <Maximize2 size={16} /> View deck
+              </button>
+            </div>
+          </div>
+
+          <div className="cyber-deck__tiles">
+            {[
+              { index: 0, src: CYBER_SLIDES[0].src, caption: 'Assessment cover' },
+              { index: 2, src: CYBER_SLIDES[2].src, caption: 'Attack surfaces' },
+            ].map((tile) => (
+              <figure key={tile.index} className="deck-figure">
+                <div className="cyber-deck__tile" data-cursor="view" onClick={() => openCyberSlide(tile.index)}>
+                  <img src={media(tile.src)} alt={`Security deck: ${tile.caption}`} width="800" height="450" loading="lazy" decoding="async" />
+                  <div className="media-hint" aria-hidden="true">
+                    <Maximize2 size={18} />
+                  </div>
+                </div>
+                <figcaption>{tile.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+
+        {/* Sample findings terminal (scanline + severity pulses in motion.css) */}
+        <div className="cyber-terminal">
+          <div className="cyber-terminal__bar">
+            <div className="cyber-terminal__dots">
+              <span className="cyber-terminal__dot" />
+              <span className="cyber-terminal__dot" />
+              <span className="cyber-terminal__dot" />
+              <span className="cyber-terminal__prompt">hi-security@audit:~</span>
+            </div>
+            <span className="cyber-live">
+              <Terminal size={14} aria-hidden="true" /> SAMPLE FINDINGS
             </span>
-            <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginBottom: '10px' }}>
-              Threat Intelligence Package & Enterprise Reports
-            </h3>
-            <p style={{ color: '#94a3b8', fontSize: '0.86rem', lineHeight: 1.6, marginBottom: '16px' }}>
-              Every penetration test culminates in a comprehensive, industry-accepted vulnerability report that serves as certified security proof for your clients, auditors, and enterprise compliance teams.
-            </p>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => openCyberSlide(0)}
-                style={{
-                  padding: '9px 18px',
-                  borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #eb1623 0%, #b80d17 100%)',
-                  boxShadow: '0 4px 14px rgba(235, 22, 35, 0.4)',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontSize: '0.82rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <Maximize2 size={14} /> Open 6-Slide VAPT Deck
-              </button>
-              <button
-                onClick={() => onOpenContact('Request VAPT Security Audit')}
-                style={{
-                  padding: '9px 16px',
-                  borderRadius: '8px',
-                  background: 'transparent',
-                  color: '#ffffff',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Request VAPT Scope & NDA
-              </button>
-            </div>
           </div>
 
-          {/* Interactive Slide 1 & 3 Previews */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '12px' }}>
-            <div
-              onClick={() => openCyberSlide(0)}
-              style={{
-                borderRadius: '8px',
-                overflow: 'hidden',
-                cursor: 'pointer',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                background: '#000',
-              }}
-            >
-              <img src="/assets/cyber/1.png" alt="Offensive Security Slide 1" style={{ width: '100%', height: 'auto', display: 'block' }} />
-              <div style={{ padding: '6px 8px', fontSize: '0.72rem', color: '#cbd5e1', fontWeight: 600 }}>
-                Slide 1: Assessment Cover
-              </div>
-            </div>
-
-            <div
-              onClick={() => openCyberSlide(2)}
-              style={{
-                borderRadius: '8px',
-                overflow: 'hidden',
-                cursor: 'pointer',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
-                background: '#000',
-              }}
-            >
-              <img src="/assets/cyber/3.png" alt="Target Attack Surfaces Slide 3" style={{ width: '100%', height: 'auto', display: 'block' }} />
-              <div style={{ padding: '6px 8px', fontSize: '0.72rem', color: '#cbd5e1', fontWeight: 600 }}>
-                Slide 3: Attack Surfaces
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* =========================================================================
-            INTERACTIVE TERMINAL & VULNERABILITY REPRODUCTION STAGE
-           ========================================================================= */}
-        <div
-          style={{
-            background: '#0d1017',
-            borderRadius: '16px',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            overflow: 'hidden',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.75)',
-          }}
-        >
-          {/* Terminal Window Header */}
-          <div
-            style={{
-              padding: '12px 20px',
-              background: '#080a0f',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#eb1623' }} />
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#f59e0b' }} />
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: '#10b981' }} />
-              <span style={{ fontSize: '0.76rem', color: '#94a3b8', fontFamily: 'var(--font-mono)', marginLeft: '8px' }}>
-                hi-security-agent@audit-session:~
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', color: '#ff2a38', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
-              <Terminal size={14} /> LIVE REPRODUCTION LEDGER
-            </div>
-          </div>
-
-          {/* Terminal Content Split */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-              gap: '0',
-            }}
-          >
-            {/* Left Column: Vulnerability Selector List */}
-            <div className="terminal-list-col" style={{ borderRight: '1px solid rgba(255, 255, 255, 0.08)', padding: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700, marginBottom: '4px', letterSpacing: '0.04em' }}>
-                Deducted Security Findings ({vulnerabilities.length})
-              </div>
-              {vulnerabilities.map((vuln, idx) => {
-                const isSelected = selectedVuln === idx;
-                return (
-                  <div
-                    key={vuln.id}
-                    onClick={() => setSelectedVuln(idx)}
-                    style={{
-                      padding: '12px 14px',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      background: isSelected ? 'rgba(235, 22, 35, 0.14)' : 'transparent',
-                      border: isSelected ? '1px solid rgba(235, 22, 35, 0.4)' : '1px solid transparent',
-                      transition: 'all 0.2s ease',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '0.72rem', fontFamily: 'var(--font-mono)', color: isSelected ? '#ff2a38' : '#94a3b8' }}>
-                        {vuln.id}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          background: `${vuln.severityColor}20`,
-                          color: vuln.severityColor,
-                        }}
-                      >
-                        {vuln.severity}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 600, color: isSelected ? '#ffffff' : '#cbd5e1' }}>
-                      {vuln.title}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Right Column: Active Vulnerability PoC & Remediation */}
-            <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                  <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
-                    Surface: <strong style={{ color: '#ffffff' }}>{vulnerabilities[selectedVuln].surface}</strong>
-                  </span>
-                  <span style={{ fontSize: '0.78rem', color: '#ff2a38', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                    {vulnerabilities[selectedVuln].cve}
-                  </span>
-                </div>
-
-                <h4 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#ffffff', marginBottom: '8px' }}>
-                  {vulnerabilities[selectedVuln].title}
-                </h4>
-                <p style={{ color: '#94a3b8', fontSize: '0.84rem', lineHeight: 1.55, marginBottom: '16px' }}>
-                  {vulnerabilities[selectedVuln].impact}
-                </p>
-
-                {/* PoC Snippet Box */}
-                <div style={{ marginBottom: '16px' }}>
-                  <div style={{ fontSize: '0.72rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700, marginBottom: '6px' }}>
-                    Reproduced Exploit PoC
-                  </div>
-                  <pre
-                    style={{
-                      background: '#07090e',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      borderRadius: '8px',
-                      padding: '12px',
-                      fontSize: '0.78rem',
-                      fontFamily: 'var(--font-mono)',
-                      color: '#ff6675',
-                      overflowX: 'auto',
-                      lineHeight: 1.5,
-                      whiteSpace: 'pre-wrap',
-                    }}
-                  >
-                    {vulnerabilities[selectedVuln].pocSnippet}
-                  </pre>
-                </div>
-
-                {/* Remediation */}
-                <div style={{ background: 'rgba(235, 22, 35, 0.08)', border: '1px solid rgba(235, 22, 35, 0.25)', padding: '12px', borderRadius: '8px' }}>
-                  <div style={{ fontSize: '0.74rem', color: '#ff3344', fontWeight: 700, textTransform: 'uppercase', marginBottom: '4px' }}>
-                    Remediation Advisory
-                  </div>
-                  <p style={{ fontSize: '0.82rem', color: '#e2e8f0', margin: 0, lineHeight: 1.5 }}>
-                    {vulnerabilities[selectedVuln].recommendation}
-                  </p>
-                </div>
-              </div>
-
-              <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'flex-end' }}>
+          <div className="cyber-terminal__body">
+            <div className="cyber-list">
+              <p className="cyber-list__title">Findings ({FINDINGS.length})</p>
+              {FINDINGS.map((vuln, idx) => (
                 <button
-                  onClick={() => onOpenContact(`Inquiry for VAPT Remediation: ${vulnerabilities[selectedVuln].title}`)}
-                  style={{
-                    padding: '8px 18px',
-                    borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #eb1623 0%, #b80d17 100%)',
-                    boxShadow: '0 4px 14px rgba(235, 22, 35, 0.4)',
-                    color: '#ffffff',
-                    border: 'none',
-                    fontSize: '0.82rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  key={vuln.id}
+                  type="button"
+                  className="cyber-vuln"
+                  aria-pressed={selectedVuln === idx}
+                  onClick={() => setSelectedVuln(idx)}
                 >
-                  Request Security Audit Report
+                  <span className="cyber-vuln__top">
+                    <span className="cyber-vuln__id">{vuln.id}</span>
+                    <span
+                      className="cyber-severity"
+                      data-severity={vuln.severity.toLowerCase()}
+                      style={{ '--pulse': vuln.severity === 'Critical' ? '1.2s' : '2.4s' }}
+                    >
+                      {vuln.severity}
+                    </span>
+                  </span>
+                  <span className="cyber-vuln__title">{vuln.title}</span>
                 </button>
-              </div>
+              ))}
             </div>
+
+            {/* The selected finding types itself out */}
+            <TerminalFinding key={activeVuln.id} vuln={activeVuln} armed={terminalReady} onOpenContact={onOpenContact} />
           </div>
         </div>
-
       </div>
 
-      {/* Lightbox for zooming slides */}
       <ImageLightbox
         isOpen={lightboxOpen}
         images={CYBER_SLIDES}

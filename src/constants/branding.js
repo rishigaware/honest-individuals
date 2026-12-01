@@ -1,8 +1,8 @@
 // Centralized Branding Assets and Identifiers for Honest Individuals (HI Group)
 // Single source of truth for logo, icons, and official registration metadata.
 
-export const BRAND_LOGO = '/assets/logo.png';
-export const BRAND_FAVICON = '/assets/logo.png';
+export const BRAND_LOGO = '/assets/opt/logo-256.png'; // web-sized copy of /assets/logo.png (scripts/optimize-images.ps1)
+export const BRAND_FAVICON = '/assets/opt/logo-96.png';
 export const BRAND_ALT = 'Honest Individuals Logo';
 export const BRAND_NAME = 'Honest Individuals';
 export const BRAND_GROUP_NAME = 'Honest Individuals (HI Group)';
