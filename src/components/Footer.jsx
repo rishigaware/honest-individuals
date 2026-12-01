@@ -1,7 +1,26 @@
 import React, { useRef } from 'react';
-import { Mail, MapPin } from 'lucide-react';
-import { BRAND_LOGO, BRAND_ALT, BRAND_UDYAM, BRAND_EMAIL, BRAND_LINKEDIN } from '../constants/branding';
+import { Globe, Mail, MapPin } from 'lucide-react';
+import { BRAND_LOGO, BRAND_ALT, BRAND_UDYAM, BRAND_EMAIL, BRAND_LINKEDIN, DEVELOPER } from '../constants/branding';
 import { useFooterAnimations } from '../animations/sections/useFooterAnimations';
+
+const LinkedInIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.45a1.64 1.64 0 1 0 0 3.28 1.64 1.64 0 0 0 0-3.28" />
+  </svg>
+);
+
+const GitHubIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+  </svg>
+);
+
+/** Who built the site (details in src/constants/branding.js) */
+const CREDIT_LINKS = [
+  { label: 'GitHub', aria: `${DEVELOPER.name} on GitHub`, href: DEVELOPER.github, icon: <GitHubIcon /> },
+  { label: 'Portfolio', aria: `${DEVELOPER.name}'s portfolio`, href: DEVELOPER.portfolio, icon: <Globe size={16} aria-hidden="true" /> },
+  { label: 'LinkedIn', aria: `${DEVELOPER.name} on LinkedIn`, href: DEVELOPER.linkedin, icon: <LinkedInIcon /> },
+];
 
 const COLUMNS = [
   {
@@ -88,9 +107,7 @@ export default function Footer({ onSelectTab }) {
             <h4>Follow</h4>
             <div className="footer-social">
               <a className="btn-secondary btn-sm" href={BRAND_LINKEDIN} target="_blank" rel="noopener noreferrer" data-magnetic>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.46 10.9v8.37H9.2V10.9H6.46M7.83 6.45a1.64 1.64 0 1 0 0 3.28 1.64 1.64 0 0 0 0-3.28" />
-                </svg>
+                <LinkedInIcon />
                 LinkedIn
               </a>
               <a className="btn-secondary btn-sm" href={`mailto:${BRAND_EMAIL}`} data-magnetic>
@@ -101,8 +118,34 @@ export default function Footer({ onSelectTab }) {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Honest Individuals (HI Group). All rights reserved.</span>
-          <span className="mono">MSME {BRAND_UDYAM}</span>
+          <span className="footer-bottom__legal">
+            <span>© {new Date().getFullYear()} Honest Individuals (HI Group). All rights reserved.</span>
+            <span className="mono">MSME {BRAND_UDYAM}</span>
+          </span>
+
+          <span className="footer-credit">
+            <span>
+              Developed by{' '}
+              <a className="footer-credit__name" href={DEVELOPER.portfolio} target="_blank" rel="noopener noreferrer">
+                {DEVELOPER.name}
+              </a>
+            </span>
+            <span className="footer-credit__links">
+              {CREDIT_LINKS.map((link) => (
+                <a
+                  key={link.label}
+                  className="footer-credit__link"
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={link.aria}
+                >
+                  {link.icon}
+                  {link.label}
+                </a>
+              ))}
+            </span>
+          </span>
         </div>
       </div>
     </footer>

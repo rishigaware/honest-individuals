@@ -12,3 +12,11 @@ export const BRAND_UDYAM = 'UDYAM-MP-13-0068161';
 export const BRAND_EMAIL = 'honestindividuals.info@gmail.com';
 export const BRAND_LOCATION = 'BHARAT';
 export const BRAND_LINKEDIN = 'https://www.linkedin.com/company/honest-individuals/';
+
+// Site credit shown in the footer
+export const DEVELOPER = {
+  name: 'Rishi Gaware',
+  github: 'https://github.com/rishigaware',
+  portfolio: 'https://rishigaware.vercel.app',
+  linkedin: 'https://in.linkedin.com/in/fullstack-developer-rishi-gaware',
+};
