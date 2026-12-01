@@ -30,13 +30,13 @@ const DEV_ICON_LINKS = [
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
-/** Signature card: photo, name (to the portfolio), GitHub / LinkedIn and a portfolio button */
+/** Signature card: photo, name (to the portfolio), email, GitHub / LinkedIn and a portfolio button */
 function DeveloperCredit() {
   const [photoFailed, setPhotoFailed] = useState(false);
 
   return (
     <div className="dev-credit glow-border">
-      <a className="dev-credit__who" href={DEVELOPER.portfolio} {...external} aria-label={`Developed by ${DEVELOPER.name}, open portfolio`}>
+      <div className="dev-credit__who">
         {/* photo with a gradient ring; the initials underneath show if it can't load */}
         <span className="dev-credit__avatar" aria-hidden="true">
           {DEV_INITIALS}
@@ -46,9 +46,17 @@ function DeveloperCredit() {
         </span>
         <span className="dev-credit__text">
           <span className="dev-credit__label">Developed by</span>
-          <span className="dev-credit__name">{DEVELOPER.name}</span>
+          <a className="dev-credit__name" href={DEVELOPER.portfolio} {...external} aria-label={`${DEVELOPER.name}, open portfolio`}>
+            {DEVELOPER.name}
+          </a>
+          {DEVELOPER.email && (
+            <a className="dev-credit__email" href={`mailto:${DEVELOPER.email}`} title={`Email ${DEVELOPER.name}`}>
+              <Mail size={13} aria-hidden="true" />
+              {DEVELOPER.email}
+            </a>
+          )}
         </span>
-      </a>
+      </div>
 
       <span className="dev-credit__links">
         {DEV_ICON_LINKS.map((link) => (

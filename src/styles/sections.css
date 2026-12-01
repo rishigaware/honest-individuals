@@ -2432,17 +2432,40 @@
 }
 
 .dev-credit__name {
+  width: fit-content;
   font-family: var(--font-heading);
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--text);
 }
 
-.dev-credit__who:hover .dev-credit__name {
+.dev-credit__name:hover,
+.dev-credit__name:focus-visible {
   background: var(--gradient-ink);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.dev-credit__email {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 1px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-3);
+  transition: color 0.2s ease;
+}
+
+.dev-credit__email svg {
+  flex-shrink: 0;
+  color: var(--primary-ink);
+}
+
+.dev-credit__email:hover {
+  color: var(--primary-ink);
 }
 
 .dev-credit__links {
