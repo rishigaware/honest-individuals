@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
 import { BRAND_LOGO, BRAND_ALT, BRAND_UDYAM, BRAND_EMAIL, BRAND_LINKEDIN, DEVELOPER } from '../constants/branding';
 import { useFooterAnimations } from '../animations/sections/useFooterAnimations';
@@ -30,13 +30,19 @@ const DEV_ICON_LINKS = [
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 
-/** Signature card: monogram, name (to the portfolio), GitHub / LinkedIn and a portfolio button */
+/** Signature card: photo, name (to the portfolio), GitHub / LinkedIn and a portfolio button */
 function DeveloperCredit() {
+  const [photoFailed, setPhotoFailed] = useState(false);
+
   return (
     <div className="dev-credit glow-border">
       <a className="dev-credit__who" href={DEVELOPER.portfolio} {...external} aria-label={`Developed by ${DEVELOPER.name}, open portfolio`}>
+        {/* photo with a gradient ring; the initials underneath show if it can't load */}
         <span className="dev-credit__avatar" aria-hidden="true">
           {DEV_INITIALS}
+          {DEVELOPER.photo && !photoFailed && (
+            <img src={DEVELOPER.photo} alt="" width="80" height="80" loading="lazy" decoding="async" onError={() => setPhotoFailed(true)} />
+          )}
         </span>
         <span className="dev-credit__text">
           <span className="dev-credit__label">Developed by</span>

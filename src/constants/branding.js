@@ -16,6 +16,7 @@ export const BRAND_LINKEDIN = 'https://www.linkedin.com/company/honest-individua
 // Site credit shown in the footer
 export const DEVELOPER = {
   name: 'Rishi Gaware',
+  photo: '/developer/rishi-gaware.jpg', // the full photo fitted into a 200px square (footer credit)
   github: 'https://github.com/rishigaware',
   portfolio: 'https://rishigaware.vercel.app',
   linkedin: 'https://in.linkedin.com/in/fullstack-developer-rishi-gaware',
