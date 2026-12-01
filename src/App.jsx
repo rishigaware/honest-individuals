@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import HomeOverview from './components/HomeOverview';
 import ServicesSection from './components/ServicesSection';
 import ProcessPipeline from './components/ProcessPipeline';
 import SecurityLedger from './components/SecurityLedger';
@@ -9,26 +10,36 @@ import TrustSection from './components/TrustSection';
 import PortfolioSection from './components/PortfolioSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
+import { gsap, ScrollTrigger } from './animations/gsapSetup';
 import { useScrollAnimations } from './animations/useScrollAnimations';
-import { useSmoothScroll, scrollToTarget } from './animations/smoothScroll';
+import { getLenis, scrollToTarget, useSmoothScroll } from './animations/smoothScroll';
 import { useMagneticButtons } from './animations/useMagneticButtons';
+import { prefersReducedMotion } from './animations/tokens';
 import Preloader from './animations/Preloader';
 import CustomCursor from './animations/CustomCursor';
 import Marquee from './animations/Marquee';
 import BackToTop from './animations/BackToTop';
 import { HERO_HIGHLIGHTS } from './data/heroHighlights';
 import { initTheme } from './theme/theme';
+import { titleOf, usePageRouter } from './routes';
+
+const SITE_TITLE = document.title;
+
+// Every page change starts at the top, so the browser shouldn't restore old scroll positions
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [page, navigate] = usePageRouter();
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [selectedService, setSelectedService] = useState('');
   const appRef = useRef(null);
+  const pageRef = useRef(null);
+  const firstPage = useRef(true);
 
   // Lenis smooth scrolling (native scrolling when reduced motion is preferred)
   useSmoothScroll();
 
-  // GSAP ScrollTrigger animations for all sections, scoped to the app root
+  // Page-wide animations (navbar logo, re-measuring scroll triggers), scoped to the app root
   useScrollAnimations(appRef);
 
   // CTAs lean toward the mouse (mouse/trackpad users who allow motion)
@@ -37,43 +48,35 @@ export default function App() {
   // Browser bar color + following the system light/dark setting (theme colors: src/theme/themes.css)
   useEffect(() => initTheme(), []);
 
-  // ScrollSpy IntersectionObserver to update Navbar active tab on scroll
+  // A new page: tab title, start at the top, fade the content in
+  useLayoutEffect(() => {
+    document.title = titleOf(page, SITE_TITLE);
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    const lenis = getLenis();
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo(0, 0);
+    if (!prefersReducedMotion()) {
+      gsap.fromTo(pageRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power2.out', clearProps: 'opacity,visibility' });
+    }
+  }, [page]);
+
+  // ...and re-measure the scroll animations for it (pins, progress bar, footer curtain)
   useEffect(() => {
-    const sectionIds = ['home', 'services', 'process', 'cybersecurity', 'career-hub', 'trust', 'portfolio', 'contact'];
+    const timer = setTimeout(() => ScrollTrigger.refresh(), 80);
+    return () => clearTimeout(timer);
+  }, [page]);
 
-    const spyObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.id;
-            setActiveTab(id);
-            if (window.history.replaceState) {
-              window.history.replaceState(null, null, `#${id}`);
-            }
-          }
-        });
-      },
-      {
-        rootMargin: '-20% 0px -55% 0px',
-        threshold: 0.05,
-      }
-    );
-
-    sectionIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) spyObserver.observe(el);
-    });
-
-    return () => {
-      spyObserver.disconnect();
-    };
-  }, []);
-
-  // Smooth Scroll to Section when Tab is clicked (offset keeps it clear of the fixed navbar)
-  const handleTabChange = (tabId) => {
-    setActiveTab(tabId);
-    scrollToTarget(tabId);
-  };
+  // Going to the page you're already on scrolls back to its top
+  const goTo = useCallback(
+    (id) => {
+      if (id === page) scrollToTarget(0);
+      else navigate(id);
+    },
+    [page, navigate],
+  );
 
   const handleOpenContact = (serviceName = '') => {
     setSelectedService(serviceName);
@@ -91,61 +94,39 @@ export default function App() {
       <Preloader />
       <CustomCursor />
 
-      {/* Fixed Navigation Bar with Active Tab Indicators */}
-      <Navbar
-        activeTab={activeTab}
-        onSelectTab={handleTabChange}
-        onOpenContact={handleOpenContact}
-      />
+      <Navbar activeTab={page} onSelectTab={goTo} onOpenContact={handleOpenContact} />
 
-      {/* Main Single-Page View: All 8 Core Sections */}
       {/* site-main slides away over the footer on desktop (curtain reveal, motion.css) */}
       <main className="site-main">
-        
-        {/* Section 01: Home / Hero */}
-        <section id="home">
-          <Hero onNavigate={handleTabChange} onOpenContact={handleOpenContact} />
-        </section>
-
-        {/* Scrolling strip of the hero highlights */}
-        <Marquee items={HERO_HIGHLIGHTS} />
-
-        {/* Section 02: Digital Engineering & Services */}
-        <ServicesSection onOpenContact={handleOpenContact} />
-
-        {/* Section 03: Conscious Lifecycle & Manufacturing Process */}
-        <section id="process">
-          <ProcessPipeline onOpenContact={handleOpenContact} />
-        </section>
-
-        {/* Section 04: Offensive Cybersecurity & VAPT */}
-        <SecurityLedger onOpenContact={handleOpenContact} />
-
-        {/* Section 05: Career Hub & ATS Package Builder */}
-        <CareerPackageBuilder onOpenContact={handleOpenContact} />
-
-        {/* Section 06: Trust, Governance & MSME Compliance */}
-        <TrustSection onOpenContact={handleOpenContact} />
-
-        {/* Section 07: Selected Deliveries & Portfolio */}
-        <PortfolioSection onOpenContact={handleOpenContact} />
-
-        {/* Section 08: Direct Consultation & Contact Channels */}
-        <ContactSection isOpen={false} initialService={selectedService} onClose={handleCloseContact} />
-
+        <div key={page} ref={pageRef} className={`page${page === 'home' ? ' page--home' : ' page--sub'}`}>
+          {page === 'home' && (
+            <>
+              <section id="home">
+                <Hero onNavigate={goTo} onOpenContact={handleOpenContact} />
+              </section>
+              <Marquee items={HERO_HIGHLIGHTS} />
+              <ServicesSection onOpenContact={handleOpenContact} />
+              <HomeOverview onNavigate={goTo} onOpenContact={handleOpenContact} />
+            </>
+          )}
+          {page === 'services' && <ServicesSection onOpenContact={handleOpenContact} />}
+          {page === 'process' && (
+            <section id="process">
+              <ProcessPipeline onOpenContact={handleOpenContact} />
+            </section>
+          )}
+          {page === 'cybersecurity' && <SecurityLedger onOpenContact={handleOpenContact} />}
+          {page === 'career-hub' && <CareerPackageBuilder onOpenContact={handleOpenContact} />}
+          {page === 'trust' && <TrustSection />}
+          {page === 'portfolio' && <PortfolioSection onOpenContact={handleOpenContact} />}
+          {page === 'contact' && <ContactSection isOpen={false} initialService={selectedService} onClose={handleCloseContact} />}
+        </div>
       </main>
 
-      {/* Modal Popup Contact Overlay */}
-      {contactModalOpen && (
-        <ContactSection
-          isOpen={true}
-          initialService={selectedService}
-          onClose={handleCloseContact}
-        />
-      )}
+      {/* Popup contact form (opened by the quote / enquiry buttons on any page) */}
+      {contactModalOpen && <ContactSection isOpen={true} initialService={selectedService} onClose={handleCloseContact} />}
 
-      {/* Footer with Smooth Section Scroll Links */}
-      <Footer onSelectTab={handleTabChange} />
+      <Footer onSelectTab={goTo} />
 
       {/* Floating back-to-top button with scroll-progress ring */}
       <BackToTop />

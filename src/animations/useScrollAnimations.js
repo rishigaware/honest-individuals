@@ -1,7 +1,7 @@
 /**
  * Page-wide animations that don't belong to a single section: the navbar logo entrance + tilt
- * (played once the preloader hands over), the glow-orb parallax, and re-measuring
- * ScrollTriggers whenever the page height changes. Each section's own choreography lives in
+ * (played once the preloader hands over) and re-measuring ScrollTriggers whenever the page
+ * height changes (page switches, fonts, images). Each section's own choreography lives in
  * ./sections.
  *
  * Built on useGSAP, so every tween and ScrollTrigger is scoped to the app root and reverted
@@ -58,23 +58,6 @@ function animateBrandLogo(root, withTilt, intro) {
   };
 }
 
-/** Ambient glow orbs drift against the scroll direction. */
-function parallaxOrbs(root) {
-  gsap.utils.toArray('.glow-orb', root).forEach((orb, i) => {
-    gsap.to(orb, {
-      yPercent: -(25 + (i % 3) * 15),
-      xPercent: i % 2 === 0 ? 8 : -8,
-      ease: EASE.none,
-      scrollTrigger: {
-        trigger: orb.closest('section') || orb.parentElement,
-        start: 'clamp(top bottom)',
-        end: 'bottom top',
-        scrub: 1.5,
-      },
-    });
-  });
-}
-
 /** @param {import('react').RefObject<HTMLElement>} scope app root element */
 export function useScrollAnimations(scope) {
   useGSAP(
@@ -90,7 +73,6 @@ export function useScrollAnimations(scope) {
         // Built now (so the logo starts hidden) and played when the preloader hands over
         const intro = gsap.timeline({ paused: true });
         const cleanupLogo = animateBrandLogo(root, finePointer, intro);
-        parallaxOrbs(root);
         const stopWaiting = onIntroDone(() => intro.play());
 
         return () => {

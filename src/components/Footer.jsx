@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
 import { BRAND_LOGO, BRAND_ALT, BRAND_UDYAM, BRAND_EMAIL, BRAND_LINKEDIN, DEVELOPER } from '../constants/branding';
 import { useFooterAnimations } from '../animations/sections/useFooterAnimations';
+import { isPlainClick, pathOf } from '../routes';
 
 const LinkedInIcon = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -98,24 +99,22 @@ export default function Footer({ onSelectTab }) {
   // Curtain reveal on desktop, wordmark letters + columns as it comes into view
   useFooterAnimations(footerRef);
 
-  const handleNav = (tabId) => {
-    if (onSelectTab) onSelectTab(tabId);
-  };
+  // Page links are real links (ctrl/cmd-click opens a new tab); a normal click switches page in place
+  const linkTo = (tabId) => ({
+    href: pathOf(tabId),
+    onClick: (e) => {
+      if (!isPlainClick(e)) return;
+      e.preventDefault();
+      if (onSelectTab) onSelectTab(tabId);
+    },
+  });
 
   return (
     <footer ref={footerRef} className="site-footer">
       <div className="container site-footer__inner">
         <div className="footer-grid">
           <div className="footer-col footer-col--brand">
-            <a
-              className="brand-logo-group"
-              href="#home"
-              onClick={(e) => {
-                e.preventDefault();
-                handleNav('home');
-              }}
-              aria-label="Honest Individuals — back to top"
-            >
+            <a className="brand-logo-group" {...linkTo('home')} aria-label="Honest Individuals — home">
               <span className="brand-emblem-wrapper">
                 <img src={BRAND_LOGO} alt={BRAND_ALT} className="brand-logo-img" width="40" height="40" loading="lazy" />
               </span>
@@ -144,9 +143,9 @@ export default function Footer({ onSelectTab }) {
               <ul className="footer-links">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <button type="button" className="footer-link" onClick={() => handleNav(link.target)}>
+                    <a className="footer-link" {...linkTo(link.target)}>
                       {link.label}
-                    </button>
+                    </a>
                   </li>
                 ))}
               </ul>

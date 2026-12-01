@@ -112,6 +112,16 @@ export function useHeroAnimations(scope) {
           .fromTo(copy, { filter: 'blur(0px)' }, { filter: 'blur(6px)', ease: EASE.none, immediateRender: false }, 0.15)
           .to(visual, { scale: 0.86, ease: EASE.none }, 0);
 
+        // ── Ambient glow drifts against the scroll ─────────────────────────
+        q('.glow-orb').forEach((orb, i) => {
+          gsap.to(orb, {
+            yPercent: -(25 + (i % 3) * 15),
+            xPercent: i % 2 === 0 ? 8 : -8,
+            ease: EASE.none,
+            scrollTrigger: { trigger: hero, start: 'clamp(top bottom)', end: 'bottom top', scrub: 1.5 },
+          });
+        });
+
         return () => cleanups.forEach((fn) => fn());
       });
     },

@@ -270,11 +270,11 @@ html.has-magnetic :is(.btn-primary, .btn-secondary, [data-magnetic]):is(:hover, 
   transition: transform 0.3s var(--ease-out), color 0.3s ease;
 }
 
-.mobile-menu__item[aria-current='true'] {
+.mobile-menu__item[aria-current='page'] {
   color: var(--primary-ink);
 }
 
-.mobile-menu__item[aria-current='true'] svg,
+.mobile-menu__item[aria-current='page'] svg,
 .mobile-menu__item:hover svg {
   color: var(--primary-ink);
   transform: translateX(4px);

@@ -9,6 +9,7 @@ import { useSlidingIndicator } from "../animations/useSlidingIndicator";
 import { useFocusTrap } from "../animations/useFocusTrap";
 import RollText from "../animations/RollText";
 import ThemeSwitcher from "./ThemeSwitcher";
+import { isPlainClick, pathOf } from "../routes";
 
 const FROSTED_AFTER = 24; // px scrolled before the bar gets its solid, frosted background
 const HIDE_AFTER = 140; // px scrolled before scrolling down may hide the bar
@@ -189,6 +190,16 @@ export default function Navbar({ activeTab = "home", onSelectTab, onOpenContact 
     setMobileMenuOpen(false);
   };
 
+  // Page links are real links (ctrl/cmd-click opens a new tab); a normal click switches page in place
+  const linkTo = (tabId) => ({
+    href: pathOf(tabId),
+    onClick: (e) => {
+      if (!isPlainClick(e)) return;
+      e.preventDefault();
+      handleNavClick(tabId);
+    },
+  });
+
   return (
     <>
       <header ref={headerRef} className={`site-header${scrolled ? " is-scrolled" : ""}`}>
@@ -196,16 +207,7 @@ export default function Navbar({ activeTab = "home", onSelectTab, onOpenContact 
         <div ref={progressRef} className="site-header__progress" aria-hidden="true" />
 
         <div className="container site-header__bar">
-          <a
-            id="navbar-brand-logo"
-            className="brand-logo-group"
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault();
-              handleNavClick("home");
-            }}
-            aria-label="Honest Individuals — back to top"
-          >
+          <a id="navbar-brand-logo" className="brand-logo-group" {...linkTo("home")} aria-label="Honest Individuals — home">
             <span className="brand-emblem-wrapper">
               <img src={BRAND_LOGO} alt={BRAND_ALT} className="brand-logo-img" width="44" height="44" />
             </span>
@@ -221,16 +223,15 @@ export default function Navbar({ activeTab = "home", onSelectTab, onOpenContact 
             {navLinks
               .filter((link) => !link.mobileOnly)
               .map((link) => (
-                <button
+                <a
                   key={link.id}
-                  type="button"
                   data-nav-id={link.id}
                   className="nav-link"
-                  aria-current={activeTab === link.id ? "true" : undefined}
-                  onClick={() => handleNavClick(link.id)}
+                  aria-current={activeTab === link.id ? "page" : undefined}
+                  {...linkTo(link.id)}
                 >
                   {link.name}
-                </button>
+                </a>
               ))}
           </nav>
 
@@ -258,16 +259,15 @@ export default function Navbar({ activeTab = "home", onSelectTab, onOpenContact 
       <div ref={menuRef} id="mobile-menu" className="mobile-menu" aria-hidden={!mobileMenuOpen} data-lenis-prevent>
         <nav className="mobile-menu__inner" aria-label="Mobile navigation">
           {navLinks.map((link) => (
-            <button
+            <a
               key={link.id}
-              type="button"
               className="mobile-menu__item"
-              aria-current={activeTab === link.id ? "true" : undefined}
-              onClick={() => handleNavClick(link.id)}
+              aria-current={activeTab === link.id ? "page" : undefined}
+              {...linkTo(link.id)}
             >
               {link.name}
               <ArrowRight size={18} aria-hidden="true" />
-            </button>
+            </a>
           ))}
 
           <button
